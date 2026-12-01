@@ -1,0 +1,53 @@
+{
+  "entorno": "demo / H2",
+  "navegador": "Chrome",
+  "pruebas": [
+    {
+      "prueba": "Inicio anónimo muestra el estado sin crear una sesión",
+      "correcto": true
+    },
+    {
+      "prueba": "Formulario GET filtra los seis horarios del terapista 1",
+      "correcto": true
+    },
+    {
+      "prueba": "Quitar filtro vuelve a mostrar los 31 horarios",
+      "correcto": true
+    },
+    {
+      "prueba": "Un terapista sin horarios muestra un mensaje vacío",
+      "correcto": true
+    },
+    {
+      "prueba": "Filtro inválido muestra un mensaje rojo",
+      "correcto": true
+    },
+    {
+      "prueba": "Borrar sin sesión responde 401 y muestra el error sin borrar datos",
+      "correcto": true
+    },
+    {
+      "prueba": "El login comparte JSESSIONID con la vista y el listener cuenta una sesión",
+      "correcto": true
+    },
+    {
+      "prueba": "El botón envía DELETE, recibe 204 y recarga conservando el filtro",
+      "correcto": true,
+      "peticion": {
+        "metodo": "DELETE",
+        "ruta": "/api/horarios/32"
+      },
+      "respuesta": {
+        "estado": 204
+      },
+      "comprobacionPosterior": {
+        "estado": 404,
+        "horariosRestantesDelTerapista": 6
+      }
+    },
+    {
+      "prueba": "Logout reduce las sesiones a cero; las páginas no tienen errores JavaScript",
+      "correcto": true
+    }
+  ]
+}

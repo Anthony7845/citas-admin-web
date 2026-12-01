@@ -10,10 +10,13 @@ import java.io.IOException;
 import java.net.CookieManager;
 import java.net.CookiePolicy;
 import java.net.URI;
+import java.net.URLEncoder;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
+import java.util.regex.Pattern;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -198,6 +201,48 @@ class HorariosIntegrationTests {
 			cerrarSesion(primeraSesion);
 			cerrarSesion(otroCliente);
 		}
+	}
+
+	@Test
+	void inicioWebMuestraElUsuarioYLosDatosRealesDeLosListeners() throws Exception {
+		JsonNode estado = json(pedir("GET", "/api/estado", null));
+		HttpResponse<String> pagina = pedir("GET", "/web/inicio", null);
+		assertThat(pagina.statusCode()).isEqualTo(200);
+		assertThat(pagina.headers().firstValue("Content-Type").orElse(""))
+				.contains("text/html").containsIgnoringCase("UTF-8");
+		assertThat(pagina.body()).contains("Módulo Administrador", "admin@terapias.pe", "ADMIN",
+				"/web/parametros", "/web/recepcionistas", "/web/usuarios", "/web/horarios",
+				estado.path("inicio").asText(),
+				"<th>Sesiones activas</th><td>" + estado.path("sesionesActivas").asInt() + "</td>");
+	}
+
+	@Test
+	void horariosWebFiltraConGetYPreparaElDeleteDeLosSeisHorariosDeMaria() throws Exception {
+		HttpResponse<String> pagina = pedir("GET", "/web/horarios?terapistaId=1", null);
+		assertThat(pagina.statusCode()).isEqualTo(200);
+		assertThat(pagina.body()).contains("<form method=\"get\"", "name=\"terapistaId\" value=\"1\"",
+				"Quitar filtro", "Hora de inicio", "Hora de fin", "confirm(", "location.href");
+		assertThat(Pattern.compile("api\\('DELETE', '/api/horarios/(\\d+)'")
+				.matcher(pagina.body()).results().map(resultado -> resultado.group(1)).toList())
+				.containsExactly("1", "2", "3", "4", "5", "6");
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {"abc", "999999999999999999999999", "\"><script>alert(1)</script>"})
+	void horariosWebMuestraElErrorDeFiltroSinEjecutarHtml(String filtro) throws Exception {
+		String query = URLEncoder.encode(filtro, StandardCharsets.UTF_8);
+		HttpResponse<String> pagina = pedir("GET", "/web/horarios?terapistaId=" + query, null);
+		assertThat(pagina.statusCode()).isEqualTo(200);
+		assertThat(pagina.body()).contains("Revisa el filtro", "class=\"error\"")
+				.doesNotContain("<script>alert(1)</script>");
+	}
+
+	@Test
+	void horariosWebInformaCuandoElFiltroNoTieneResultados() throws Exception {
+		HttpResponse<String> pagina = pedir("GET", "/web/horarios?terapistaId=99999", null);
+		assertThat(pagina.statusCode()).isEqualTo(200);
+		assertThat(pagina.body()).contains("No se encontraron horarios para este terapista.")
+				.doesNotContain("class=\"peligro\"");
 	}
 
 	private boolean hayLogin() {
