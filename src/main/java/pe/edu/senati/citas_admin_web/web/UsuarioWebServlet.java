@@ -14,12 +14,6 @@ import pe.edu.senati.citas_admin_web.comun.Html;
 import pe.edu.senati.citas_admin_web.dao.UsuarioDao;
 import pe.edu.senati.citas_admin_web.modelo.Usuario;
 
-/**
- * Paginas de usuarios:
- * GET  /web/usuarios          lista
- * GET  /web/usuarios/nuevo    formulario
- * POST /web/usuarios/nuevo    guarda usuario
- */
 @WebServlet("/web/usuarios/*")
 public class UsuarioWebServlet extends HttpServlet {
 
@@ -139,7 +133,7 @@ public class UsuarioWebServlet extends HttpServlet {
                     "<tr>"
                     + "<td>" + usuario.getId() + "</td>"
                     + "<td>" + Html.esc(usuario.getEmail()) + "</td>"
-                    + "<td>" + Html.esc(usuario.getRolId()) + "</td>"
+                    + "<td>" + Html.esc(usuario.getRolNombre()) + "</td>"
                     + "<td>" + Html.esc(usuario.getActivo()) + "</td>"
                     + "</tr>"
             );
@@ -159,18 +153,49 @@ public class UsuarioWebServlet extends HttpServlet {
 
                 + "<label>Correo</label>"
                 + "<input type=\"email\" name=\"email\" value=\""
-                + Html.esc(usuario.getEmail()) + "\">"
+                + Html.esc(usuario.getEmail()) + "\" required>"
 
                 + "<label>Contraseña</label>"
-                + "<input type=\"password\" name=\"password\" value=\"\">"
+                + "<input type=\"password\" name=\"password\" required>"
 
                 + "<label>Rol</label>"
-                + "<input type=\"number\" name=\"rolId\" value=\""
-                + Html.esc(usuario.getRolId()) + "\">"
+                + "<select name=\"rolId\" required>"
+                + opcionesRoles(usuario)
+                + "</select>"
 
                 + "<br><button>Guardar</button>"
                 + " <a href=\"/web/usuarios\">Cancelar</a>"
                 + "</form>";
+    }
+
+    /**
+     * Carga los roles disponibles desde la base de datos.
+     */
+    private String opcionesRoles(Usuario usuario) {
+
+        StringBuilder html = new StringBuilder();
+
+        html.append("<option value=\"\">Seleccionar rol</option>");
+
+        for (var rol : dao.listarRoles()) {
+
+            Long id = ((Number) rol.get("id")).longValue();
+            String nombre = String.valueOf(rol.get("nombre"));
+
+            boolean seleccionado =
+                    usuario.getRolId() != null
+                    && usuario.getRolId().equals(id);
+
+            html.append("<option value=\"")
+                    .append(id)
+                    .append("\"")
+                    .append(seleccionado ? " selected" : "")
+                    .append(">")
+                    .append(Html.esc(nombre))
+                    .append("</option>");
+        }
+
+        return html.toString();
     }
 
     /**
@@ -185,7 +210,9 @@ public class UsuarioWebServlet extends HttpServlet {
         String rolId = Html.param(req, "rolId");
 
         usuario.setRolId(
-                rolId == null ? null : Long.valueOf(rolId)
+                rolId == null || rolId.isBlank()
+                        ? null
+                        : Long.valueOf(rolId)
         );
     }
 
