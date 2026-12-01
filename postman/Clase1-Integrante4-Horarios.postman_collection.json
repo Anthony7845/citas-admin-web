@@ -1,0 +1,320 @@
+{
+  "info": {
+    "name": "Clase 1 - Integrante 4 - Horarios",
+    "description": "Pruebas de la rama c1-horarios. Ejecutar en orden contra una base con los datos del docente. La prueba 06 crea un horario del domingo y la 10 lo elimina. Tras integrar c1-usuarios, iniciar sesión con POST {{baseUrl}}/api/auth/login (admin@terapias.pe / Clave123) antes de ejecutar; Postman conserva la cookie JSESSIONID. GET /api/estado permite comprobar cómo cambia sesionesActivas con login y logout.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080",
+      "type": "string"
+    },
+    {
+      "key": "horarioId",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "01 - Listar horarios",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/horarios"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('Devuelve una lista', () => pm.expect(pm.response.json()).to.be.an('array'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 - Los seis horarios de María",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/horarios?terapistaId=1"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('Seis horarios del terapista 1', () => { const datos = pm.response.json(); pm.expect(datos).to.have.lengthOf(6); datos.forEach(x => pm.expect(x.terapistaId).to.eql(1)); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 - Buscar horario 1",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/horarios/1"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('Id correcto', () => pm.expect(pm.response.json().id).to.eql(1));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 - Horario inexistente",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/horarios/99999"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+              "pm.test('Error JSON', () => { pm.expect(pm.response.json().status).to.eql(404); pm.expect(pm.response.json().message).to.be.a('string').and.not.empty; });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 - Id inválido",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/horarios/abc"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+              "pm.test('Error JSON', () => { pm.expect(pm.response.json().status).to.eql(400); pm.expect(pm.response.json().message).to.be.a('string').and.not.empty; });",
+              "pm.test('Mensaje del id', () => pm.expect(pm.response.json().message).to.eql('El id de la ruta debe ser un número'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 - Crear horario del domingo",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"terapistaId\": 2,\n  \"diaSemana\": 7,\n  \"horaInicio\": \"09:00\",\n  \"horaFin\": \"13:00\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}/api/horarios"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+              "pm.test('Id generado', () => { pm.expect(pm.response.json().id).to.be.a('number').above(0); });",
+              "if (pm.response.code === 201) { pm.collectionVariables.set('horarioId', pm.response.json().id); }"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 - Repetir horario: conflicto",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"terapistaId\": 2,\n  \"diaSemana\": 7,\n  \"horaInicio\": \"09:00\",\n  \"horaFin\": \"13:00\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}/api/horarios"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+              "pm.test('Error JSON', () => { pm.expect(pm.response.json().status).to.eql(409); pm.expect(pm.response.json().message).to.be.a('string').and.not.empty; });",
+              "pm.test('Mensaje del duplicado', () => pm.expect(pm.response.json().message).to.eql('Ese terapista ya tiene un horario ese día y a esa hora'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 - Día fuera del rango",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"terapistaId\": 2,\n  \"diaSemana\": 9,\n  \"horaInicio\": \"09:00\",\n  \"horaFin\": \"13:00\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}/api/horarios"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+              "pm.test('Error JSON', () => { pm.expect(pm.response.json().status).to.eql(400); pm.expect(pm.response.json().message).to.be.a('string').and.not.empty; });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "09 - Horas invertidas",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"terapistaId\": 2,\n  \"diaSemana\": 7,\n  \"horaInicio\": \"13:00\",\n  \"horaFin\": \"09:00\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}/api/horarios"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+              "pm.test('Error JSON', () => { pm.expect(pm.response.json().status).to.eql(400); pm.expect(pm.response.json().message).to.be.a('string').and.not.empty; });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "10 - Borrar el horario creado",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": "{{baseUrl}}/api/horarios/{{horarioId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 204', () => pm.response.to.have.status(204));",
+              "pm.test('Sin contenido', () => pm.expect(pm.response.text()).to.eql(''));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "11 - Comprobar eliminación",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/horarios/{{horarioId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+              "pm.test('Error JSON', () => { pm.expect(pm.response.json().status).to.eql(404); pm.expect(pm.response.json().message).to.be.a('string').and.not.empty; });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "12 - Estado y sesiones",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/estado"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('Inicio y contador de sesiones', () => { const estado = pm.response.json(); pm.expect(estado.inicio).to.be.a('string').and.not.empty; pm.expect(estado.sesionesActivas).to.be.a('number').at.least(0); });"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
