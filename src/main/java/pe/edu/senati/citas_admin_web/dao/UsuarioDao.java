@@ -23,34 +23,42 @@ public class UsuarioDao {
     }
 
     // Convierte una fila de MySQL en un objeto Usuario
-    private static final RowMapper<Usuario> FILA = (rs, numFila) -> {
-        Usuario x = new Usuario();
+   private static final RowMapper<Usuario> FILA = (rs, numFila) -> {
+    Usuario x = new Usuario();
 
-        x.setId(rs.getLong("id"));
-        x.setEmail(rs.getObject("email", String.class));
-        x.setPassword(rs.getObject("password", String.class));
-        x.setRolId(rs.getObject("rol_id", Long.class));
-        x.setActivo(rs.getObject("activo", Boolean.class));
+    x.setId(rs.getLong("id"));
+    x.setEmail(rs.getObject("email", String.class));
+    x.setPassword(rs.getObject("password", String.class));
+    x.setRolId(rs.getObject("rol_id", Long.class));
+    x.setRolNombre(rs.getObject("rol_nombre", String.class));
+    x.setActivo(rs.getObject("activo", Boolean.class));
 
-        return x;
-    };
+    return x;
+};
 
     // Listar todos los usuarios o filtrar por correo
-    public List<Usuario> listar(String email) {
+   public List<Usuario> listar(String email) {
 
-        if (email == null || email.isBlank()) {
-            return jdbc.query(
-                "SELECT * FROM usuarios ORDER BY email",
-                FILA
-            );
-        }
+    String sql = """
+        SELECT u.id, u.email, u.password, u.rol_id,
+               u.activo, r.nombre AS rol_nombre
+        FROM usuarios u
+        JOIN roles r ON r.id = u.rol_id
+        """;
 
+    if (email == null || email.isBlank()) {
         return jdbc.query(
-            "SELECT * FROM usuarios WHERE email LIKE ? ORDER BY email",
-            FILA,
-            email + "%"
+            sql + " ORDER BY u.email",
+            FILA
         );
     }
+
+    return jdbc.query(
+        sql + " WHERE u.email LIKE ? ORDER BY u.email",
+        FILA,
+        email + "%"
+    );
+}
 
     // Buscar usuario por ID
     public Optional<Usuario> buscar(Long id) {
@@ -116,4 +124,9 @@ public class UsuarioDao {
             email
         ).stream().findFirst();
     }
+    public List<java.util.Map<String, Object>> listarRoles() {
+    return jdbc.queryForList(
+        "SELECT id, nombre FROM roles ORDER BY nombre"
+    );
+}
 }

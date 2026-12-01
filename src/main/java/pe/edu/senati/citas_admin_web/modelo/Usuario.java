@@ -8,6 +8,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 public class Usuario {
 
     private Long id;
+    private String rolNombre;
     private String email;
 
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
@@ -47,6 +48,13 @@ public class Usuario {
     public void setRolId(Long rolId) {
         this.rolId = rolId;
     }
+    public String getRolNombre() {
+    return rolNombre;
+}
+
+public void setRolNombre(String rolNombre) {
+    this.rolNombre = rolNombre;
+}
 
     public Boolean getActivo() {
         return activo;
