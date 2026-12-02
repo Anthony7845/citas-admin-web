@@ -13,6 +13,7 @@ import pe.edu.senati.citas_admin_web.modelo.Recepcionista;
  * Servlet de recepcionistas:
  * GET    /api/recepcionistas?turno=...
  * GET    /api/recepcionistas/{id}
+ * GET    /api/recepcionistas/{id}/cuenta
  * PUT    /api/recepcionistas/{id}
  */
 @WebServlet("/api/recepcionistas/*")
@@ -33,6 +34,12 @@ public class RecepcionistaServlet extends HttpServlet {
 			if (id == null) {
 				String filtro = req.getParameter("turno");
 				json.enviar(resp, 200, dao.listar(filtro));
+				return;
+			}
+			if ("cuenta".equals(json.subruta(req))) {
+				dao.cuenta(id).ifPresentOrElse(
+						cuenta -> json.enviar(resp, 200, cuenta),
+						() -> json.error(resp, 404, "No existe la recepcionista " + id));
 				return;
 			}
 			dao.buscar(id).ifPresentOrElse(
