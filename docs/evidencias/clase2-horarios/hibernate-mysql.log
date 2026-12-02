@@ -1,0 +1,13 @@
+Hibernate: select h1_0.id,h1_0.dia_semana,h1_0.hora_fin,h1_0.hora_inicio,h1_0.terapista_id from horarios h1_0 order by h1_0.terapista_id,h1_0.dia_semana,h1_0.hora_inicio
+Hibernate: select h1_0.id,h1_0.dia_semana,h1_0.hora_fin,h1_0.hora_inicio,h1_0.terapista_id from horarios h1_0 where h1_0.terapista_id=? order by h1_0.terapista_id,h1_0.dia_semana,h1_0.hora_inicio
+Hibernate: select h1_0.id,h1_0.dia_semana,h1_0.hora_fin,h1_0.hora_inicio,h1_0.terapista_id from horarios h1_0 where h1_0.id=?
+Hibernate: select h1_0.id,h1_0.dia_semana,h1_0.hora_fin,h1_0.hora_inicio,h1_0.terapista_id from horarios h1_0 where h1_0.terapista_id=? order by h1_0.terapista_id,h1_0.dia_semana,h1_0.hora_inicio
+Hibernate: insert into horarios (dia_semana,hora_fin,hora_inicio,terapista_id) values (?,?,?,?)
+Hibernate: select h1_0.id,h1_0.dia_semana,h1_0.hora_fin,h1_0.hora_inicio,h1_0.terapista_id from horarios h1_0 where h1_0.id=?
+Hibernate: insert into horarios (dia_semana,hora_fin,hora_inicio,terapista_id) values (?,?,?,?)
+Hibernate: insert into horarios (dia_semana,hora_fin,hora_inicio,terapista_id) values (?,?,?,?)
+Hibernate: select h1_0.id,h1_0.dia_semana,h1_0.hora_fin,h1_0.hora_inicio,h1_0.terapista_id from horarios h1_0 where h1_0.id=?
+Hibernate: delete from horarios where id=?
+Hibernate: select h1_0.id,h1_0.dia_semana,h1_0.hora_fin,h1_0.hora_inicio,h1_0.terapista_id from horarios h1_0 where h1_0.id=?
+Hibernate: select h1_0.id,h1_0.dia_semana,h1_0.hora_fin,h1_0.hora_inicio,h1_0.terapista_id from horarios h1_0 where h1_0.id=?
+Hibernate: select h1_0.id,h1_0.dia_semana,h1_0.hora_fin,h1_0.hora_inicio,h1_0.terapista_id from horarios h1_0 order by h1_0.terapista_id,h1_0.dia_semana,h1_0.hora_inicio

@@ -1,67 +1,67 @@
 package pe.edu.senati.citas_admin_web.dao;
 
-import java.sql.PreparedStatement;
-import java.time.LocalTime;
 import java.util.List;
 import java.util.Optional;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.core.RowMapper;
-import org.springframework.jdbc.support.GeneratedKeyHolder;
-import org.springframework.jdbc.support.KeyHolder;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
+import org.hibernate.exception.ConstraintViolationException;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 import pe.edu.senati.citas_admin_web.modelo.Horario;
 
-/** DAO: todo el SQL de la tabla horarios está aquí. */
+/** El mismo contrato de la clase 1, ahora con EntityManager y JPQL en lugar de SQL. */
 @Repository
 public class HorarioDao {
 
-	private final JdbcTemplate jdbc;
-
-	public HorarioDao(JdbcTemplate jdbc) {
-		this.jdbc = jdbc;
-	}
-
-	private static final RowMapper<Horario> FILA = (rs, numFila) -> {
-		Horario horario = new Horario();
-		horario.setId(rs.getLong("id"));
-		horario.setTerapistaId(rs.getObject("terapista_id", Long.class));
-		horario.setDiaSemana(rs.getObject("dia_semana", Integer.class));
-		horario.setHoraInicio(rs.getObject("hora_inicio", LocalTime.class));
-		horario.setHoraFin(rs.getObject("hora_fin", LocalTime.class));
-		return horario;
-	};
+	@PersistenceContext
+	private EntityManager em;
 
 	/** Todos, o solo los de ?terapistaId=... */
 	public List<Horario> listar(Long terapistaId) {
 		if (terapistaId == null) {
-			return jdbc.query("SELECT * FROM horarios ORDER BY terapista_id, dia_semana, hora_inicio", FILA);
+			return em.createQuery(
+					"SELECT h FROM Horario h ORDER BY h.terapistaId, h.diaSemana, h.horaInicio",
+					Horario.class).getResultList();
 		}
-		return jdbc.query("SELECT * FROM horarios WHERE terapista_id = ? ORDER BY terapista_id, dia_semana, hora_inicio",
-				FILA, terapistaId);
+		return em.createQuery(
+				"SELECT h FROM Horario h WHERE h.terapistaId = :terapistaId ORDER BY h.terapistaId, h.diaSemana, h.horaInicio",
+				Horario.class)
+				.setParameter("terapistaId", terapistaId)
+				.getResultList();
 	}
 
 	public Optional<Horario> buscar(Long id) {
-		return jdbc.query("SELECT * FROM horarios WHERE id = ?", FILA, id).stream().findFirst();
+		return Optional.ofNullable(em.find(Horario.class, id));
 	}
 
 	/** Devuelve el horario con el id generado por la base de datos. */
+	@Transactional
 	public Horario crear(Horario horario) {
-		KeyHolder clave = new GeneratedKeyHolder();
-		jdbc.update(con -> {
-			PreparedStatement ps = con.prepareStatement(
-					"INSERT INTO horarios (terapista_id, dia_semana, hora_inicio, hora_fin) VALUES (?, ?, ?, ?)",
-					new String[] {"id"});
-			ps.setObject(1, horario.getTerapistaId());
-			ps.setObject(2, horario.getDiaSemana());
-			ps.setObject(3, horario.getHoraInicio());
-			ps.setObject(4, horario.getHoraFin());
-			return ps;
-		}, clave);
-		horario.setId(clave.getKey().longValue());
+		horario.setId(null);
+		try {
+			em.persist(horario);
+			em.flush(); // Ejecuta el INSERT y detecta restricciones dentro del DAO.
+		} catch (ConstraintViolationException e) {
+			// Conserva el error de duplicado que el servlet distinguía con JDBC.
+			// H2 usa SQLState 23505; MySQL usa 23000 y el código 1062.
+			if ("23505".equals(e.getSQLState())
+					|| ("23000".equals(e.getSQLState()) && e.getErrorCode() == 1062)) {
+				throw new DuplicateKeyException("El horario ya existe", e);
+			}
+			throw e;
+		}
 		return horario;
 	}
 
+	@Transactional
 	public boolean borrar(Long id) {
-		return jdbc.update("DELETE FROM horarios WHERE id = ?", id) == 1;
+		Horario actual = em.find(Horario.class, id);
+		if (actual == null) {
+			return false;
+		}
+		em.remove(actual);
+		em.flush();
+		return true;
 	}
 }

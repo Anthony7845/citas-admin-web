@@ -35,7 +35,7 @@ import org.springframework.test.context.jdbc.Sql;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Prueba HTTP real: Tomcat registra los @WebServlet y @WebListener; JDBC usa H2. */
+/** Prueba HTTP real: Tomcat registra los @WebServlet y @WebListener; la persistencia usa H2. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
 		"spring.datasource.url=jdbc:h2:mem:horarios_test;MODE=MySQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1",
 		"spring.datasource.username=sa",
@@ -157,6 +157,18 @@ class HorariosIntegrationTests {
 		assertThat(json(respuesta).path("status").asInt()).isEqualTo(400);
 		assertThat(json(respuesta).path("message").asText()).isNotBlank();
 		assertThat(json(pedir("GET", "/api/horarios", null)).size()).isEqualTo(31);
+	}
+
+	@Test
+	void crearIgnoraElIdRecibidoSinSobrescribirUnHorarioExistente() throws Exception {
+		JsonNode original = json(pedir("GET", "/api/horarios/1", null));
+		HttpResponse<String> creado = pedir("POST", "/api/horarios",
+				NUEVO.replace("{", "{\"id\":1,"));
+		assertThat(creado.statusCode()).isEqualTo(201);
+		long id = json(creado).path("id").asLong();
+		assertThat(id).isGreaterThan(31);
+		assertThat(json(pedir("GET", "/api/horarios/1", null))).isEqualTo(original);
+		assertThat(pedir("DELETE", "/api/horarios/" + id, null).statusCode()).isEqualTo(204);
 	}
 
 	@Test
