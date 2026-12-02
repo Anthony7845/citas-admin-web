@@ -1,0 +1,16 @@
+Hibernate: select p1_0.id,p1_0.clave,p1_0.descripcion,p1_0.valor from parametros p1_0 where p1_0.id=?
+Hibernate: insert into parametros (clave,descripcion,valor,id) values (?,?,?,default)
+Hibernate: select p1_0.id,p1_0.clave,p1_0.descripcion,p1_0.valor from parametros p1_0 where p1_0.clave like ? escape '' order by p1_0.clave
+Hibernate: select p1_0.id,p1_0.clave,p1_0.descripcion,p1_0.valor from parametros p1_0 order by p1_0.clave
+Hibernate: select p1_0.id,p1_0.clave,p1_0.descripcion,p1_0.valor from parametros p1_0 where p1_0.id=?
+Hibernate: insert into parametros (clave,descripcion,valor,id) values (?,?,?,default)
+Hibernate: select p1_0.id,p1_0.clave,p1_0.descripcion,p1_0.valor from parametros p1_0 where p1_0.id=?
+Hibernate: update parametros set clave=?,descripcion=?,valor=? where id=?
+Hibernate: select p1_0.id,p1_0.clave,p1_0.descripcion,p1_0.valor from parametros p1_0 where p1_0.id=?
+Hibernate: select p1_0.id,p1_0.clave,p1_0.descripcion,p1_0.valor from parametros p1_0 where p1_0.id=?
+Hibernate: select p1_0.id,p1_0.clave,p1_0.descripcion,p1_0.valor from parametros p1_0 where p1_0.id=?
+Hibernate: select p1_0.id,p1_0.clave,p1_0.descripcion,p1_0.valor from parametros p1_0 where p1_0.id=?
+Hibernate: delete from parametros where id=?
+Hibernate: select p1_0.id,p1_0.clave,p1_0.descripcion,p1_0.valor from parametros p1_0 where p1_0.id=?
+Hibernate: select p1_0.id,p1_0.clave,p1_0.descripcion,p1_0.valor from parametros p1_0 where p1_0.id=?
+Hibernate: select p1_0.id,p1_0.clave,p1_0.descripcion,p1_0.valor from parametros p1_0 where p1_0.id=?
