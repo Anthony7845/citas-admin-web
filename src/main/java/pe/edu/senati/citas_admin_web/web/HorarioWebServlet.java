@@ -8,7 +8,7 @@ import java.io.IOException;
 import java.util.List;
 import pe.edu.senati.citas_admin_web.comun.Html;
 import pe.edu.senati.citas_admin_web.dao.HorarioDao;
-import pe.edu.senati.citas_admin_web.modelo.Horario;
+import pe.edu.senati.citas_admin_web.dto.HorarioDTO;
 
 /** Lista HTML con filtro GET; los botones llaman a DELETE /api/horarios/{id} con fetch. */
 @WebServlet("/web/horarios")
@@ -26,19 +26,19 @@ public class HorarioWebServlet extends HttpServlet {
 		StringBuilder html = new StringBuilder(formulario(filtro));
 		try {
 			Long terapistaId = filtro == null ? null : Long.valueOf(filtro);
-			List<Horario> horarios = dao.listar(terapistaId);
+			List<HorarioDTO> horarios = dao.listar(terapistaId);
 			html.append("<div style=\"overflow-x:auto\"><table><thead><tr>"
 					+ "<th>Id</th><th>Terapista</th><th>Día (1 = lunes ... 7 = domingo)</th>"
 					+ "<th>Hora de inicio</th><th>Hora de fin</th><th>Acción</th>"
 					+ "</tr></thead><tbody>");
-			for (Horario horario : horarios) {
-				html.append("<tr><td>").append(horario.getId()).append("</td>")
-						.append("<td>").append(Html.esc(horario.getTerapistaId())).append("</td>")
-						.append("<td>").append(Html.esc(horario.getDiaSemana())).append("</td>")
-						.append("<td>").append(Html.esc(horario.getHoraInicio())).append("</td>")
-						.append("<td>").append(Html.esc(horario.getHoraFin())).append("</td>")
+			for (HorarioDTO horario : horarios) {
+				html.append("<tr><td>").append(horario.id()).append("</td>")
+						.append("<td>").append(Html.esc(horario.terapista())).append("</td>")
+						.append("<td>").append(Html.esc(horario.diaSemana())).append("</td>")
+						.append("<td>").append(Html.esc(horario.horaInicio())).append("</td>")
+						.append("<td>").append(Html.esc(horario.horaFin())).append("</td>")
 						.append("<td><button type=\"button\" class=\"peligro\" onclick=\"if (confirm('¿Borrar este horario?')) ")
-						.append("api('DELETE', '/api/horarios/").append(horario.getId())
+						.append("api('DELETE', '/api/horarios/").append(horario.id())
 						.append("', null, location.href)\">Borrar</button></td></tr>");
 			}
 			if (horarios.isEmpty()) {

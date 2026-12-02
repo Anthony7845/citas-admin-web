@@ -3,6 +3,7 @@ package pe.edu.senati.citas_admin_web;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.ServletContext;
+import jakarta.persistence.EntityManagerFactory;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -22,6 +23,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.hibernate.SessionFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
@@ -32,6 +34,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.jdbc.Sql;
+import pe.edu.senati.citas_admin_web.dao.HorarioDao;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -63,6 +66,12 @@ class HorariosIntegrationTests {
 	@Autowired
 	private ServletContext contexto;
 
+	@Autowired
+	private EntityManagerFactory entityManagerFactory;
+
+	@Autowired
+	private HorarioDao horarioDao;
+
 	private HttpClient cliente;
 
 	@BeforeEach
@@ -91,7 +100,8 @@ class HorariosIntegrationTests {
 		assertThat(filtrados.statusCode()).isEqualTo(200);
 		assertThat(json(filtrados).size()).isEqualTo(6);
 		for (JsonNode horario : json(filtrados)) {
-			assertThat(horario.path("terapistaId").asLong()).isEqualTo(1);
+			assertThat(horario.path("terapista").asText()).isEqualTo("María Gutiérrez León");
+			assertThat(horario.has("terapistaId")).isFalse();
 		}
 
 		HttpResponse<String> vacios = pedir("GET", "/api/horarios?terapistaId=99999", null);
@@ -106,6 +116,8 @@ class HorariosIntegrationTests {
 		assertThat(respuesta.headers().firstValue("Content-Type").orElse("")).contains("application/json");
 		assertThat(json(respuesta).path("id").asLong()).isEqualTo(1);
 		assertThat(json(respuesta).path("horaInicio").asText()).isEqualTo("08:00:00");
+		assertThat(json(respuesta).path("terapista").asText()).isEqualTo("María Gutiérrez León");
+		assertThat(json(respuesta).size()).isEqualTo(5);
 		assertError(pedir("GET", "/api/horarios/99999", null), 404, "No existe el horario 99999");
 	}
 
@@ -123,6 +135,7 @@ class HorariosIntegrationTests {
 	void creaDetectaDuplicadoYBorraElHorario() throws Exception {
 		HttpResponse<String> creado = pedir("POST", "/api/horarios", NUEVO);
 		assertThat(creado.statusCode()).isEqualTo(201);
+		assertThat(json(creado).path("terapista").asText()).isEqualTo("Carlos Paredes Ríos");
 		long id = json(creado).path("id").asLong();
 		assertThat(id).isGreaterThan(31);
 		assertThat(json(pedir("GET", "/api/horarios/" + id, null)).path("horaFin").asText())
@@ -174,7 +187,53 @@ class HorariosIntegrationTests {
 	@Test
 	void distingueUnTerapistaInexistenteDeUnHorarioDuplicado() throws Exception {
 		assertError(pedir("POST", "/api/horarios", NUEVO.replace("\"terapistaId\":2", "\"terapistaId\":99999")),
-				409, "No se puede crear el horario: verifica que el terapista exista");
+				400, "No existe: revisa terapista");
+	}
+
+	@Test
+	void listarTraeHorariosYTerapistasEnUnSoloSelectSinNMasUno() {
+		var estadisticas = entityManagerFactory.unwrap(SessionFactory.class).getStatistics();
+		assertThat(estadisticas.isStatisticsEnabled()).isTrue();
+		long antes = estadisticas.getPrepareStatementCount();
+		var horarios = horarioDao.listar(null);
+		assertThat(horarios).hasSize(31);
+		assertThat(horarios.stream().map(horario -> horario.terapista()).distinct().count()).isEqualTo(6);
+		assertThat(estadisticas.getPrepareStatementCount() - antes).isEqualTo(1);
+	}
+
+	@Test
+	void reporteNativoCuentaLosHorariosYReflejaLasAltasYBajas() throws Exception {
+		HttpResponse<String> respuesta = pedir("GET", "/api/horarios/dias", null);
+		assertThat(respuesta.statusCode()).isEqualTo(200);
+		JsonNode reporte = json(respuesta);
+		assertThat(reporte.size()).isEqualTo(6);
+		long total = 0;
+		long anterior = Long.MAX_VALUE;
+		for (JsonNode fila : reporte) {
+			long cantidad = fila.path("cantidad").asLong();
+			assertThat(fila.path("nombre").asText()).isNotBlank();
+			assertThat(cantidad).isLessThanOrEqualTo(anterior);
+			assertThat(fila.path("total").isNull()).isTrue();
+			assertThat(cantidad).isEqualTo(fila.path("nombre").asText().equals("Diego Ramírez Soto") ? 1 : 6);
+			total += cantidad;
+			anterior = cantidad;
+		}
+		assertThat(total).isEqualTo(31);
+
+		HttpResponse<String> creado = pedir("POST", "/api/horarios", NUEVO);
+		assertThat(creado.statusCode()).isEqualTo(201);
+		for (JsonNode fila : json(pedir("GET", "/api/horarios/dias", null))) {
+			if (fila.path("nombre").asText().equals("Carlos Paredes Ríos")) {
+				assertThat(fila.path("cantidad").asLong()).isEqualTo(7);
+			}
+		}
+		assertThat(pedir("DELETE", "/api/horarios/" + json(creado).path("id").asLong(), null).statusCode())
+				.isEqualTo(204);
+	}
+
+	@Test
+	void reporteNativoTambienExigeUnaSesionAdmin() throws Exception {
+		assertThat(pedir(nuevoCliente(), "GET", "/api/horarios/dias", null).statusCode()).isEqualTo(401);
 	}
 
 	@Test
@@ -233,7 +292,7 @@ class HorariosIntegrationTests {
 		HttpResponse<String> pagina = pedir("GET", "/web/horarios?terapistaId=1", null);
 		assertThat(pagina.statusCode()).isEqualTo(200);
 		assertThat(pagina.body()).contains("<form method=\"get\"", "name=\"terapistaId\" value=\"1\"",
-				"Quitar filtro", "Hora de inicio", "Hora de fin", "confirm(", "location.href");
+				"Quitar filtro", "Hora de inicio", "Hora de fin", "confirm(", "location.href", "María Gutiérrez León");
 		assertThat(Pattern.compile("api\\('DELETE', '/api/horarios/(\\d+)'")
 				.matcher(pagina.body()).results().map(resultado -> resultado.group(1)).toList())
 				.containsExactly("1", "2", "3", "4", "5", "6");
