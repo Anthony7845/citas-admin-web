@@ -8,9 +8,10 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.DuplicateKeyException;
 import pe.edu.senati.citas_admin_web.comun.Json;
 import pe.edu.senati.citas_admin_web.dao.HorarioDao;
-import pe.edu.senati.citas_admin_web.modelo.Horario;
+import pe.edu.senati.citas_admin_web.dao.HorarioRechazadaException;
+import pe.edu.senati.citas_admin_web.dto.HorarioNuevaDTO;
 
-/** GET (lista o id), POST y DELETE de /api/horarios. */
+/** Horarios con DTO y GET /api/horarios/dias para el reporte con SQL nativo. */
 @WebServlet("/api/horarios/*")
 public class HorarioServlet extends HttpServlet {
 
@@ -25,6 +26,10 @@ public class HorarioServlet extends HttpServlet {
 	@Override
 	protected void doGet(HttpServletRequest req, HttpServletResponse resp) {
 		try {
+			if ("/dias".equals(req.getPathInfo())) {
+				json.enviar(resp, 200, dao.reporte());
+				return;
+			}
 			if (!rutaValida(req, resp)) {
 				return;
 			}
@@ -52,11 +57,13 @@ public class HorarioServlet extends HttpServlet {
 				json.error(resp, 405, "Para crear un horario usa POST /api/horarios");
 				return;
 			}
-			Horario horario = json.leer(req, Horario.class);
+			HorarioNuevaDTO horario = json.leer(req, HorarioNuevaDTO.class);
 			validar(horario);
 			json.enviar(resp, 201, dao.crear(horario));
 		} catch (IllegalArgumentException e) {
 			json.error(resp, 400, e.getMessage());
+		} catch (HorarioRechazadaException e) {
+			json.error(resp, e.getEstado(), e.getMessage());
 		} catch (DuplicateKeyException e) {
 			json.error(resp, 409, "Ese terapista ya tiene un horario ese día y a esa hora");
 		} catch (DataIntegrityViolationException e) {
@@ -105,29 +112,29 @@ public class HorarioServlet extends HttpServlet {
 	}
 
 	/** Con Servlets las validaciones se escriben a mano. */
-	private void validar(Horario horario) {
+	private void validar(HorarioNuevaDTO horario) {
 		if (horario == null) {
 			throw new IllegalArgumentException("El JSON enviado debe ser un horario");
 		}
-		if (horario.getTerapistaId() == null) {
+		if (horario.terapistaId() == null) {
 			throw new IllegalArgumentException("Falta el campo Terapista");
 		}
-		if (horario.getTerapistaId() <= 0) {
+		if (horario.terapistaId() <= 0) {
 			throw new IllegalArgumentException("El Terapista debe tener un id mayor que cero");
 		}
-		if (horario.getDiaSemana() == null) {
+		if (horario.diaSemana() == null) {
 			throw new IllegalArgumentException("Falta el campo Día (1 = lunes ... 7 = domingo)");
 		}
-		if (horario.getDiaSemana() < 1 || horario.getDiaSemana() > 7) {
+		if (horario.diaSemana() < 1 || horario.diaSemana() > 7) {
 			throw new IllegalArgumentException("Día (1 = lunes ... 7 = domingo): debe estar entre 1 y 7");
 		}
-		if (horario.getHoraInicio() == null) {
+		if (horario.horaInicio() == null) {
 			throw new IllegalArgumentException("Falta el campo Hora de inicio");
 		}
-		if (horario.getHoraFin() == null) {
+		if (horario.horaFin() == null) {
 			throw new IllegalArgumentException("Falta el campo Hora de fin");
 		}
-		if (!horario.getHoraInicio().isBefore(horario.getHoraFin())) {
+		if (!horario.horaInicio().isBefore(horario.horaFin())) {
 			throw new IllegalArgumentException("La hora de inicio debe ser anterior a la hora de fin");
 		}
 	}

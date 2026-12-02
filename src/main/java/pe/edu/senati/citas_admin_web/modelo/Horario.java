@@ -3,12 +3,15 @@ package pe.edu.senati.citas_admin_web.modelo;
 import java.time.LocalTime;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
-/** Entidad JPA unida a la tabla horarios. Las claves foráneas siguen siendo números. */
+/** Muchos horarios pertenecen a un terapista; la relación se carga cuando se necesita. */
 @Entity
 @Table(name = "horarios")
 public class Horario {
@@ -16,8 +19,9 @@ public class Horario {
 	@Id
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	private Long id;
-	@Column(nullable = false)
-	private Long terapistaId;
+	@ManyToOne(fetch = FetchType.LAZY, optional = false)
+	@JoinColumn(name = "terapista_id", nullable = false)
+	private Terapista terapista;
 	@Column(nullable = false)
 	private Integer diaSemana;
 	@Column(nullable = false)
@@ -27,8 +31,8 @@ public class Horario {
 
 	public Long getId() { return id; }
 	public void setId(Long id) { this.id = id; }
-	public Long getTerapistaId() { return terapistaId; }
-	public void setTerapistaId(Long terapistaId) { this.terapistaId = terapistaId; }
+	public Terapista getTerapista() { return terapista; }
+	public void setTerapista(Terapista terapista) { this.terapista = terapista; }
 	public Integer getDiaSemana() { return diaSemana; }
 	public void setDiaSemana(Integer diaSemana) { this.diaSemana = diaSemana; }
 	public LocalTime getHoraInicio() { return horaInicio; }
