@@ -9,11 +9,22 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import jakarta.persistence.Transient;
+import java.util.ArrayList;
+import java.util.List;
+
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.OneToMany;
 /**
  * Entidad JPA: la clase Usuario unida a la tabla usuarios.
  */
+
 @Entity
 @Table(name = "usuarios")
+
+
+
 public class Usuario {
 
     @Id
@@ -35,6 +46,13 @@ public class Usuario {
      @Transient
 private String rolNombre;
 
+@OneToMany(mappedBy = "usuario", cascade = CascadeType.ALL)
+@JsonIgnore
+private List<Auditoria> auditoria = new ArrayList<>();
+public void agregarAuditoria(Auditoria hijo) {
+    hijo.setUsuario(this);
+    auditoria.add(hijo);
+}
     public Long getId() {
         return id;
     }
@@ -82,5 +100,8 @@ public String getRolNombre() {
 
 public void setRolNombre(String rolNombre) {
     this.rolNombre = rolNombre;
+}
+public List<Auditoria> getAuditoria() {
+    return auditoria;
 }
 }
