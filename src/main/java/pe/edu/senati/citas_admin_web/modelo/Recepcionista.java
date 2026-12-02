@@ -1,10 +1,15 @@
 package pe.edu.senati.citas_admin_web.modelo;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
 import org.hibernate.annotations.DynamicUpdate;
 
@@ -17,8 +22,10 @@ public class Recepcionista {
 	@Id
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	private Long id;
-	@Column(name = "usuario_id", nullable = false, unique = true)
-	private Long usuarioId;
+	@OneToOne(fetch = FetchType.LAZY, optional = false)
+	@JoinColumn(name = "usuario_id", nullable = false, unique = true)
+	@JsonIgnore
+	private Usuario usuario;
 	@Column(nullable = false, length = 60)
 	private String nombres;
 	@Column(nullable = false, length = 60)
@@ -32,8 +39,9 @@ public class Recepcionista {
 
 	public Long getId() { return id; }
 	public void setId(Long id) { this.id = id; }
-	public Long getUsuarioId() { return usuarioId; }
-	public void setUsuarioId(Long usuarioId) { this.usuarioId = usuarioId; }
+	public Usuario getUsuario() { return usuario; }
+	@JsonProperty(access = JsonProperty.Access.READ_ONLY)
+	public Long getUsuarioId() { return usuario == null ? null : usuario.getId(); }
 	public String getNombres() { return nombres; }
 	public void setNombres(String nombres) { this.nombres = nombres; }
 	public String getApellidos() { return apellidos; }
