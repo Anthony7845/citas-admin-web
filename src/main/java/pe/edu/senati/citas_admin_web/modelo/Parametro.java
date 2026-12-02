@@ -1,11 +1,25 @@
 package pe.edu.senati.citas_admin_web.modelo;
 
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+
 /** Una fila de la tabla parametros. */
+@Entity
+@Table(name = "parametros")
 public class Parametro {
 
+	@Id
+	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	private Long id;
+	@Column(nullable = false, length = 40, unique = true)
 	private String clave;
+	@Column(nullable = false, length = 100)
 	private String valor;
+	@Column(length = 255)
 	private String descripcion;
 
 	public Long getId() { return id; }
