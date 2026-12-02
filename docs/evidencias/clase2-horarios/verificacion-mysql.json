@@ -1,0 +1,79 @@
+{
+  "fecha": "2026-12-02",
+  "perfil": "dev",
+  "base": "MySQL de XAMPP",
+  "pruebas": [
+    {
+      "prueba": "Login ADMIN",
+      "resultado": 200
+    },
+    {
+      "prueba": "Listar horarios",
+      "resultado": 200
+    },
+    {
+      "prueba": "Filtro por terapista",
+      "resultado": 200
+    },
+    {
+      "prueba": "El filtro solo devuelve el terapista 1",
+      "resultado": true
+    },
+    {
+      "prueba": "Buscar por id",
+      "resultado": 200
+    },
+    {
+      "prueba": "Pagina web",
+      "resultado": 200
+    },
+    {
+      "prueba": "Tabla HTML de horarios",
+      "resultado": true
+    },
+    {
+      "prueba": "Crear horario",
+      "resultado": 201
+    },
+    {
+      "prueba": "La base genera el id e ignora el recibido",
+      "resultado": true
+    },
+    {
+      "prueba": "El horario original no se sobrescribe",
+      "resultado": true
+    },
+    {
+      "prueba": "Horario duplicado",
+      "resultado": 409
+    },
+    {
+      "prueba": "Mensaje especifico de duplicado",
+      "resultado": "Ese terapista ya tiene un horario ese día y a esa hora"
+    },
+    {
+      "prueba": "Terapista inexistente",
+      "resultado": 409
+    },
+    {
+      "prueba": "Mensaje de clave foranea",
+      "resultado": "No se puede crear el horario: verifica que el terapista exista"
+    },
+    {
+      "prueba": "Borrar el horario de prueba",
+      "resultado": 204
+    },
+    {
+      "prueba": "El horario borrado ya no existe",
+      "resultado": 404
+    },
+    {
+      "prueba": "Borrar un horario inexistente",
+      "resultado": 404
+    },
+    {
+      "prueba": "Los datos originales se conservan",
+      "resultado": true
+    }
+  ]
+}
