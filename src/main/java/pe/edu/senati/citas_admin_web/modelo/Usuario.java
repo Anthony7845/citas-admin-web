@@ -2,20 +2,38 @@ package pe.edu.senati.citas_admin_web.modelo;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import jakarta.persistence.Transient;
 /**
- * Una fila de la tabla usuarios.
+ * Entidad JPA: la clase Usuario unida a la tabla usuarios.
  */
+@Entity
+@Table(name = "usuarios")
 public class Usuario {
 
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
-    private String rolNombre;
+
+    @Column(nullable = false, length = 100, unique = true)
     private String email;
 
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    @Column(nullable = false, length = 60)
     private String password;
 
+    @Column(nullable = false)
     private Long rolId;
+
+    @Column(nullable = false)
     private Boolean activo;
+     @Transient
+private String rolNombre;
 
     public Long getId() {
         return id;
@@ -48,13 +66,6 @@ public class Usuario {
     public void setRolId(Long rolId) {
         this.rolId = rolId;
     }
-    public String getRolNombre() {
-    return rolNombre;
-}
-
-public void setRolNombre(String rolNombre) {
-    this.rolNombre = rolNombre;
-}
 
     public Boolean getActivo() {
         return activo;
@@ -63,4 +74,13 @@ public void setRolNombre(String rolNombre) {
     public void setActivo(Boolean activo) {
         this.activo = activo;
     }
+   
+
+public String getRolNombre() {
+    return rolNombre;
+}
+
+public void setRolNombre(String rolNombre) {
+    this.rolNombre = rolNombre;
+}
 }
