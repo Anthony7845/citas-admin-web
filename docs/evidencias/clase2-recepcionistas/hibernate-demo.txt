@@ -1,0 +1,15 @@
+Hibernate: select r1_0.id,r1_0.apellidos,r1_0.dni,r1_0.nombres,r1_0.telefono,r1_0.turno,r1_0.usuario_id from recepcionistas r1_0 order by r1_0.apellidos,r1_0.nombres
+Hibernate: select r1_0.id,r1_0.apellidos,r1_0.dni,r1_0.nombres,r1_0.telefono,r1_0.turno,r1_0.usuario_id from recepcionistas r1_0 where r1_0.id=?
+Hibernate: select r1_0.id,r1_0.apellidos,r1_0.dni,r1_0.nombres,r1_0.telefono,r1_0.turno,r1_0.usuario_id from recepcionistas r1_0 where r1_0.turno=? order by r1_0.apellidos,r1_0.nombres
+Hibernate: select r1_0.id,r1_0.apellidos,r1_0.dni,r1_0.nombres,r1_0.telefono,r1_0.turno,r1_0.usuario_id from recepcionistas r1_0 where r1_0.id=?
+Hibernate: select r1_0.id,r1_0.apellidos,r1_0.dni,r1_0.nombres,r1_0.telefono,r1_0.turno,r1_0.usuario_id from recepcionistas r1_0 where r1_0.id=?
+Hibernate: select r1_0.id,r1_0.apellidos,r1_0.dni,r1_0.nombres,r1_0.telefono,r1_0.turno,r1_0.usuario_id from recepcionistas r1_0 order by r1_0.apellidos,r1_0.nombres
+Hibernate: select r1_0.id,r1_0.apellidos,r1_0.dni,r1_0.nombres,r1_0.telefono,r1_0.turno,r1_0.usuario_id from recepcionistas r1_0 where r1_0.id=?
+Hibernate: select r1_0.id,r1_0.apellidos,r1_0.dni,r1_0.nombres,r1_0.telefono,r1_0.turno,r1_0.usuario_id from recepcionistas r1_0 where r1_0.id=?
+Hibernate: update recepcionistas set telefono=?,turno=? where id=?
+Hibernate: select r1_0.id,r1_0.apellidos,r1_0.dni,r1_0.nombres,r1_0.telefono,r1_0.turno,r1_0.usuario_id from recepcionistas r1_0 where r1_0.id=?
+Hibernate: select r1_0.id,r1_0.apellidos,r1_0.dni,r1_0.nombres,r1_0.telefono,r1_0.turno,r1_0.usuario_id from recepcionistas r1_0 where r1_0.id=?
+Hibernate: select r1_0.id,r1_0.apellidos,r1_0.dni,r1_0.nombres,r1_0.telefono,r1_0.turno,r1_0.usuario_id from recepcionistas r1_0 where r1_0.id=?
+Hibernate: select r1_0.id,r1_0.apellidos,r1_0.dni,r1_0.nombres,r1_0.telefono,r1_0.turno,r1_0.usuario_id from recepcionistas r1_0 where r1_0.id=?
+Hibernate: update recepcionistas set telefono=?,turno=? where id=?
+Hibernate: select r1_0.id,r1_0.apellidos,r1_0.dni,r1_0.nombres,r1_0.telefono,r1_0.turno,r1_0.usuario_id from recepcionistas r1_0 where r1_0.id=?
