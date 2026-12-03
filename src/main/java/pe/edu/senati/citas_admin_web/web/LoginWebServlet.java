@@ -7,6 +7,8 @@ import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.beans.factory.annotation.Autowired;
 
 import pe.edu.senati.citas_admin_web.comun.Html;
 import pe.edu.senati.citas_admin_web.comun.Sesion;
@@ -23,12 +25,13 @@ import pe.edu.senati.citas_admin_web.modelo.UsuarioSesion;
 @WebServlet({"/web/login", "/web/salir"})
 public class LoginWebServlet extends HttpServlet {
 
-    private final UsuarioDao dao;
+   private final UsuarioDao dao;
+private final PasswordEncoder passwordEncoder;
 
-    public LoginWebServlet(UsuarioDao dao) {
-        this.dao = dao;
-    }
-
+public LoginWebServlet(UsuarioDao dao, PasswordEncoder passwordEncoder) {
+    this.dao = dao;
+    this.passwordEncoder = passwordEncoder;
+}
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp)
             throws IOException {
@@ -68,7 +71,7 @@ public class LoginWebServlet extends HttpServlet {
         String password = req.getParameter("password");
 
         UsuarioLogin u = dao.buscarPorEmail(email == null ? "" : email)
-                .filter(x -> x.password().equals(password))
+                .filter(x -> passwordEncoder.matches(password, x.password()))
                 .orElse(null);
 
         if (u == null || !Boolean.TRUE.equals(u.activo())) {
@@ -111,4 +114,5 @@ public class LoginWebServlet extends HttpServlet {
                 </form>
                 """.formatted(Html.esc(email));
     }
+    
 }

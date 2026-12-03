@@ -12,7 +12,7 @@ import jakarta.persistence.PersistenceContext;
 
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
-
+import org.springframework.security.crypto.password.PasswordEncoder;
 import pe.edu.senati.citas_admin_web.dto.AuditoriaDTO;
 import pe.edu.senati.citas_admin_web.dto.ResumenDTO;
 import pe.edu.senati.citas_admin_web.modelo.Auditoria;
@@ -24,7 +24,11 @@ public class UsuarioDao {
 
     @PersistenceContext
     private EntityManager em;
+private final PasswordEncoder passwordEncoder;
 
+public UsuarioDao(PasswordEncoder passwordEncoder) {
+    this.passwordEncoder = passwordEncoder;
+}
     // Listar usuarios y mostrar el nombre de su rol
     public List<Usuario> listar(String email) {
 
@@ -65,17 +69,20 @@ public class UsuarioDao {
     }
 
     // Registrar usuario
-    @Transactional
-    public Usuario crear(Usuario x) {
+   @Transactional
+public Usuario crear(Usuario x) {
 
-        x.setId(null);
-        x.setActivo(true);
+    x.setId(null);
+    x.setActivo(true);
 
-        em.persist(x);
-        em.flush();
+    // Cifrar contraseña con BCrypt antes de guardar
+    x.setPassword(passwordEncoder.encode(x.getPassword()));
 
-        return x;
-    }
+    em.persist(x);
+    em.flush();
+
+    return x;
+}
 
     // Buscar usuario por correo para iniciar sesión
     public Optional<UsuarioLogin> buscarPorEmail(String email) {

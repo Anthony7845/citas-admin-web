@@ -7,7 +7,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 
 import java.util.Map;
-
+import org.springframework.security.crypto.password.PasswordEncoder;
 import pe.edu.senati.citas_admin_web.comun.Json;
 import pe.edu.senati.citas_admin_web.comun.Sesion;
 import pe.edu.senati.citas_admin_web.dao.UsuarioDao;
@@ -18,12 +18,18 @@ import pe.edu.senati.citas_admin_web.modelo.UsuarioSesion;
 public class AuthServlet extends HttpServlet {
 
     private final UsuarioDao dao;
-    private final Json json;
+private final Json json;
+private final PasswordEncoder passwordEncoder;
 
-    public AuthServlet(UsuarioDao dao, Json json) {
-        this.dao = dao;
-        this.json = json;
-    }
+  public AuthServlet(
+        UsuarioDao dao,
+        Json json,
+        PasswordEncoder passwordEncoder) {
+
+    this.dao = dao;
+    this.json = json;
+    this.passwordEncoder = passwordEncoder;
+}
 
     // Login y logout
     @Override
@@ -92,7 +98,7 @@ public class AuthServlet extends HttpServlet {
             UsuarioLogin u = dao.buscarPorEmail(
                 email == null ? "" : email
             )
-            .filter(x -> x.password().equals(password))
+           .filter(x -> passwordEncoder.matches(password, x.password()))
             .orElse(null);
 
             if (u == null ||
