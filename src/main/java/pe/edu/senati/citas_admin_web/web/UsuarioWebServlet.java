@@ -2,6 +2,7 @@ package pe.edu.senati.citas_admin_web.web;
 
 import java.io.IOException;
 import java.time.format.DateTimeParseException;
+import java.util.List;
 
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
@@ -32,7 +33,7 @@ public class UsuarioWebServlet extends HttpServlet {
                 Html.enviar(
                         req,
                         resp,
-                        "Nuevo: usuario",
+                        "Nuevo usuario",
                         formulario(new Usuario())
                 );
             } else {
@@ -71,7 +72,7 @@ public class UsuarioWebServlet extends HttpServlet {
             Html.enviar(
                     req,
                     resp,
-                    "Nuevo: usuario",
+                    "Nuevo usuario",
                     Html.error("Revisa los numeros y las fechas")
                             + formulario(usuario)
             );
@@ -81,7 +82,7 @@ public class UsuarioWebServlet extends HttpServlet {
             Html.enviar(
                     req,
                     resp,
-                    "Nuevo: usuario",
+                    "Nuevo usuario",
                     Html.error(e.getMessage())
                             + formulario(usuario)
             );
@@ -91,7 +92,7 @@ public class UsuarioWebServlet extends HttpServlet {
             Html.enviar(
                     req,
                     resp,
-                    "Nuevo: usuario",
+                    "Nuevo usuario",
                     Html.error("Ya existe un usuario con ese correo")
                             + formulario(usuario)
             );
@@ -101,71 +102,57 @@ public class UsuarioWebServlet extends HttpServlet {
     /**
      * Lista los usuarios y permite filtrar por correo.
      */
-    private void lista(HttpServletRequest req, HttpServletResponse resp)
-            throws IOException {
-
+    private void lista(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         String filtro = Html.param(req, "email");
-
-        StringBuilder html = new StringBuilder();
-
-        html.append(
-                "<form method=\"get\">"
-                + "<label>Correo (empieza con)</label>"
-                + "<input type=\"text\" name=\"email\" value=\""
-                + Html.esc(filtro) + "\">"
-                + "<button>Filtrar</button>"
-                + " <a href=\"/web/usuarios\">Quitar filtro</a>"
-                + "</form>"
-        );
-
-        html.append(
-                "<a class=\"boton\" href=\"/web/usuarios/nuevo\">Nuevo</a>"
-        );
-
-        html.append(
-                "<table>"
-                + "<tr><th>Id</th><th>Correo</th><th>Rol</th><th>Activo</th></tr>"
-        );
-
-        for (Usuario usuario : dao.listar(filtro)) {
-
-            html.append(
-                    "<tr>"
-                    + "<td>" + usuario.getId() + "</td>"
-                    + "<td>" + Html.esc(usuario.getEmail()) + "</td>"
-                    + "<td>" + Html.esc(usuario.getRolNombre()) + "</td>"
-                    + "<td>" + Html.esc(usuario.getActivo()) + "</td>"
-                    + "</tr>"
-            );
+        StringBuilder html = new StringBuilder("""
+                <form method="get" action="/web/usuarios" class="filtros">
+                <div class="campo"><label for="email">Correo (empieza con)</label>
+                <input type="text" id="email" name="email" value="%s"></div>
+                <button type="submit">Filtrar</button>
+                <a class="boton secundario" href="/web/usuarios">Quitar filtro</a>
+                <a class="boton nuevo" href="/web/usuarios/nuevo">Nuevo usuario</a>
+                </form>
+                """.formatted(Html.esc(filtro)));
+        List<Usuario> usuarios = dao.listar(filtro);
+        if (usuarios.isEmpty()) {
+            html.append("<p class=\"tabla vacio\">No se encontraron usuarios.</p>");
+        } else {
+            html.append(tabla(usuarios));
         }
-
-        html.append("</table>");
-
         Html.enviar(req, resp, "Usuarios", html.toString());
     }
 
-    /**
-     * Construye el formulario para registrar usuarios.
-     */
+    private String tabla(List<Usuario> usuarios) {
+        StringBuilder html = new StringBuilder("""
+                <div class="tabla" role="region" aria-label="Listado de usuarios" tabindex="0">
+                <table class="tabla-listado"><thead><tr>
+                <th scope="col">Id</th><th scope="col">Correo</th><th scope="col">Rol</th><th scope="col">Estado</th>
+                </tr></thead><tbody>
+                """);
+        for (Usuario usuario : usuarios) {
+            boolean activo = Boolean.TRUE.equals(usuario.getActivo());
+            html.append("""
+                    <tr><td>%d</td><th scope="row" class="principal">%s</th><td>%s</td>
+                    <td><span class="estado%s">%s</span></td></tr>
+                    """.formatted(usuario.getId(), Html.esc(usuario.getEmail()), Html.esc(usuario.getRolNombre()),
+                    activo ? "" : " estado-inactivo", activo ? "Activo" : "Inactivo"));
+        }
+        return html.append("</tbody></table></div>").toString();
+    }
+
     private String formulario(Usuario usuario) {
-
-        return "<form method=\"post\" action=\"/web/usuarios/nuevo\">"
-
-                + "<label>Correo</label>"
-                + "<input type=\"email\" name=\"email\" value=\""
-                + Html.esc(usuario.getEmail()) + "\" required>"
-
-                + "<label>Contraseña</label>"
-                + "<input type=\"password\" name=\"password\" required>"
-
-                + "<label>Rol</label>"
-                + "<select name=\"rolId\" required>"
-                + opcionesRoles(usuario)
-                + "</select>"
-
-                + "<br><button>Guardar</button>"
-                + " <a href=\"/web/usuarios\">Cancelar</a>"
-                + "</form>";
+        return """
+                <form method="post" action="/web/usuarios/nuevo" class="formulario">
+                <div><label for="email">Correo</label>
+                <input type="email" id="email" name="email" maxlength="100" value="%s" required></div>
+                <div><label for="password">Contraseña</label>
+                <input type="password" id="password" name="password" maxlength="60" autocomplete="new-password" required></div>
+                <div><label for="rolId">Rol</label>
+                <select id="rolId" name="rolId" required>%s</select></div>
+                <div class="acciones"><button type="submit">Guardar</button>
+                <a class="boton secundario" href="/web/usuarios">Cancelar</a></div>
+                </form>
+                """.formatted(Html.esc(usuario.getEmail()), opcionesRoles(usuario));
     }
 
     /**

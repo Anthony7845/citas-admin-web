@@ -2,6 +2,7 @@ package pe.edu.senati.citas_admin_web.web;
 
 import java.io.IOException;
 import java.time.format.DateTimeParseException;
+import java.util.List;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
@@ -40,18 +41,37 @@ public class ParametroWebServlet extends HttpServlet {
 
 	private void lista(HttpServletRequest req, HttpServletResponse resp) throws IOException {
 		String filtro = Html.param(req, "clave");
-		StringBuilder html = new StringBuilder();
-		html.append("<form method=\"get\"><label>Clave (empieza con)</label><input type=\"text\" name=\"clave\" value=\"" + Html.esc(filtro) + "\"><button>Filtrar</button> <a href=\"/web/parametros\">Quitar filtro</a></form>");
-		html.append("<table><tr><th>Id</th><th>Clave</th><th>Valor</th><th>Acción</th></tr>");
-		for (Parametro parametro : dao.listar(filtro)) {
-			html.append("<tr><td>" + parametro.getId() + "</td>"
-					+ "<td>" + Html.esc(parametro.getClave()) + "</td>"
-					+ "<td>" + Html.esc(parametro.getValor()) + "</td>"
-					+ "<td><a href=\"/web/parametros?id=" + parametro.getId() + "\">Ver</a></td>"
-					+ "</tr>");
+		StringBuilder html = new StringBuilder("""
+				<form method="get" action="/web/parametros" class="filtros">
+				<div class="campo"><label for="clave">Clave (empieza con)</label>
+				<input type="text" id="clave" name="clave" value="%s"></div>
+				<button type="submit">Filtrar</button>
+				<a class="boton secundario" href="/web/parametros">Quitar filtro</a></form>
+				""".formatted(Html.esc(filtro)));
+		List<Parametro> parametros = dao.listar(filtro);
+		if (parametros.isEmpty()) {
+			html.append("<p class=\"tabla vacio\">No se encontraron parámetros.</p>");
+		} else {
+			html.append(tabla(parametros));
 		}
-		html.append("</table>");
 		Html.enviar(req, resp, "Parámetros", html.toString());
+	}
+
+	private String tabla(List<Parametro> parametros) {
+		StringBuilder html = new StringBuilder("""
+				<div class="tabla" role="region" aria-label="Listado de parámetros" tabindex="0">
+				<table class="tabla-listado"><thead><tr>
+				<th scope="col">Id</th><th scope="col">Clave</th><th scope="col">Valor</th><th scope="col">Acciones</th>
+				</tr></thead><tbody>
+				""");
+		for (Parametro parametro : parametros) {
+			String clave = Html.esc(parametro.getClave());
+			html.append("""
+					<tr><td>%d</td><th scope="row" class="principal">%s</th><td>%s</td>
+					<td><a class="boton secundario" href="/web/parametros?id=%d" aria-label="Ver parámetro %s">Ver</a></td></tr>
+					""".formatted(parametro.getId(), clave, Html.esc(parametro.getValor()), parametro.getId(), clave));
+		}
+		return html.append("</tbody></table></div>").toString();
 	}
 
 	private void detalle(HttpServletRequest req, HttpServletResponse resp, Long id) throws IOException {
@@ -61,16 +81,20 @@ public class ParametroWebServlet extends HttpServlet {
 			Html.enviar(req, resp, "No encontrado", Html.error("No existe el parámetro " + id));
 			return;
 		}
-		StringBuilder html = new StringBuilder("<table>"
-				+ "<tr><th>Id</th><td>" + parametro.getId() + "</td></tr>"
-				+ "<tr><th>Clave</th><td>" + Html.esc(parametro.getClave()) + "</td></tr>"
-				+ "<tr><th>Valor</th><td>" + Html.esc(parametro.getValor()) + "</td></tr>"
-				+ "<tr><th>Descripción</th><td>" + Html.esc(parametro.getDescripcion()) + "</td></tr>"
-				+ "</table>");
-		// DELETE con fetch: un formulario no puede enviar DELETE
-		html.append("<button class=\"peligro\" onclick=\"if (confirm('¿Borrar este registro?')) "
-				+ "api('DELETE', '/api/parametros/" + id + "', null, '/web/parametros?ok')\">Borrar</button>");
-		html.append(" <a class=\"boton\" href=\"/web/parametros\">Volver</a>");
-		Html.enviar(req, resp, parametro.getClave(), html.toString());
+		String html = """
+				<div class="tabla"><table><tbody>
+				<tr><th scope="row">Id</th><td>%d</td></tr>
+				<tr><th scope="row">Clave</th><td>%s</td></tr>
+				<tr><th scope="row">Valor</th><td>%s</td></tr>
+				<tr><th scope="row">Descripción</th><td>%s</td></tr>
+				</tbody></table></div>
+				<div class="acciones acciones-finales">
+				<a class="boton secundario" href="/web/parametros">Volver</a>
+				<button type="button" class="peligro" onclick="if (confirm('¿Borrar este parámetro?'))
+				api('DELETE', '/api/parametros/%d', null, '/web/parametros?ok', this)">Borrar</button>
+				</div>
+				""".formatted(id, Html.esc(parametro.getClave()), Html.esc(parametro.getValor()),
+				Html.esc(parametro.getDescripcion()), id);
+		Html.enviar(req, resp, parametro.getClave(), html);
 	}
 }
