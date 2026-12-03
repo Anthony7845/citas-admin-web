@@ -12,12 +12,20 @@ import java.util.Locale;
 import pe.edu.senati.citas_admin_web.comun.Html;
 import pe.edu.senati.citas_admin_web.dao.HorarioDao;
 import pe.edu.senati.citas_admin_web.dto.HorarioDTO;
+import pe.edu.senati.citas_admin_web.dto.ReporteDTO;
 
 /** Lista HTML con filtro GET; los botones llaman a DELETE /api/horarios/{id} con fetch. */
-@WebServlet("/web/horarios")
+@WebServlet("/web/horarios/*")
 public class HorarioWebServlet extends HttpServlet {
 
 	private static final Locale ESPANOL = Locale.forLanguageTag("es-PE");
+	/** La misma consulta nativa de HorarioDao.reporte(), visible para compararla con la consola. */
+	private static final String SQL_REPORTE = """
+			SELECT CONCAT(t.nombres, ' ', t.apellidos), COUNT(*)
+			FROM horarios h JOIN terapistas t ON t.id = h.terapista_id
+			GROUP BY t.id, t.nombres, t.apellidos
+			ORDER BY 2 DESC
+			""";
 	private final HorarioDao dao;
 
 	public HorarioWebServlet(HorarioDao dao) {
@@ -26,8 +34,20 @@ public class HorarioWebServlet extends HttpServlet {
 
 	@Override
 	protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws IOException {
+		String ruta = req.getPathInfo();
+		if ("/reporte".equals(ruta) || "/reporte/".equals(ruta)) {
+			reporte(req, resp);
+			return;
+		}
+		if (ruta != null && !ruta.equals("/")) {
+			resp.setStatus(404);
+			Html.enviar(req, resp, "Horarios", Html.error("No existe esa página de horarios"));
+			return;
+		}
 		String filtro = Html.param(req, "terapistaId");
 		StringBuilder html = new StringBuilder(formulario(filtro));
+		html.append("<p><a class=\"boton\" href=\"/web/horarios/reporte\">"
+				+ "Ver reporte: días de atención por terapista</a></p>");
 		try {
 			Long terapistaId = filtro == null ? null : Long.valueOf(filtro);
 			List<HorarioDTO> horarios = dao.listar(terapistaId);
@@ -40,6 +60,27 @@ public class HorarioWebServlet extends HttpServlet {
 			html.append(Html.error("Revisa el filtro: el número no tiene un formato válido"));
 		}
 		Html.enviar(req, resp, "Horarios", html.toString());
+	}
+
+	/** Reto 3: muestra los resultados del DAO y el SQL nativo que los produce. */
+	private void reporte(HttpServletRequest req, HttpServletResponse resp) throws IOException {
+		StringBuilder html = new StringBuilder("""
+				<div class="tabla" role="region" aria-label="Días de atención por terapista" tabindex="0">
+				<table><thead><tr><th scope="col">Nombre</th><th scope="col">Días</th></tr></thead><tbody>
+				""");
+		List<ReporteDTO> filas = dao.reporte();
+		for (ReporteDTO fila : filas) {
+			html.append("<tr><th scope=\"row\">").append(Html.esc(fila.nombre()))
+					.append("</th><td>").append(Html.esc(fila.cantidad())).append("</td></tr>");
+		}
+		if (filas.isEmpty()) {
+			html.append("<tr><td colspan=\"2\">No hay horarios registrados.</td></tr>");
+		}
+		html.append("</tbody></table></div><h2>El SQL nativo</h2>")
+				.append("<pre style=\"white-space:pre-wrap;overflow-wrap:anywhere\"><code>")
+				.append(Html.esc(SQL_REPORTE)).append("</code></pre>")
+				.append("<p><a class=\"boton secundario\" href=\"/web/horarios\">Volver</a></p>");
+		Html.enviar(req, resp, "Días de atención por terapista", html.toString());
 	}
 
 	private String formulario(String filtro) {

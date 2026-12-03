@@ -17,6 +17,8 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -314,6 +316,51 @@ class HorariosIntegrationTests {
 		assertThat(pagina.statusCode()).isEqualTo(200);
 		assertThat(pagina.body()).contains("No se encontraron horarios para este terapista.")
 				.doesNotContain("class=\"peligro\"");
+	}
+
+	@Test
+	void reporteWebMuestraLosMismosDatosQueLaApiYElSqlNativo() throws Exception {
+		HttpResponse<String> pagina = pedir("GET", "/web/horarios/reporte", null);
+		assertThat(pagina.statusCode()).isEqualTo(200);
+		assertThat(pagina.headers().firstValue("Content-Type").orElse(""))
+				.contains("text/html").containsIgnoringCase("UTF-8");
+		Map<String, Long> esperado = new LinkedHashMap<>();
+		for (JsonNode fila : json(pedir("GET", "/api/horarios/dias", null))) {
+			esperado.put(fila.path("nombre").asText(), fila.path("cantidad").asLong());
+		}
+		assertThat(filasReporte(pagina.body())).isEqualTo(esperado);
+		assertThat(pagina.body()).contains("Días de atención por terapista", "El SQL nativo",
+				"SELECT CONCAT(t.nombres, &#39; &#39;, t.apellidos), COUNT(*)",
+				"FROM horarios h JOIN terapistas t ON t.id = h.terapista_id",
+				"GROUP BY t.id, t.nombres, t.apellidos", "ORDER BY 2 DESC", ">Volver</a>");
+		assertThat(pedir("GET", "/web/horarios", null).body()).contains("href=\"/web/horarios/reporte\"");
+	}
+
+	@Test
+	void reporteWebSeRecalculaDespuesDeCrearYBorrarUnHorario() throws Exception {
+		HttpResponse<String> creado = pedir("POST", "/api/horarios", NUEVO);
+		assertThat(creado.statusCode()).isEqualTo(201);
+		assertThat(filasReporte(pedir("GET", "/web/horarios/reporte", null).body()))
+				.containsEntry("Carlos Paredes Ríos", 7L);
+		assertThat(pedir("DELETE", "/api/horarios/" + json(creado).path("id").asLong(), null).statusCode())
+				.isEqualTo(204);
+		assertThat(filasReporte(pedir("GET", "/web/horarios/reporte", null).body()))
+				.containsEntry("Carlos Paredes Ríos", 6L);
+	}
+
+	@Test
+	void reporteWebSinSesionRedirigeAlLoginYUnaSubrutaDesconocidaDa404() throws Exception {
+		HttpResponse<String> sinSesion = pedir(nuevoCliente(), "GET", "/web/horarios/reporte", null);
+		assertThat(sinSesion.statusCode()).isEqualTo(302);
+		assertThat(sinSesion.headers().firstValue("Location").orElse("")).isEqualTo("/web/login");
+		assertThat(pedir("GET", "/web/horarios/otra", null).statusCode()).isEqualTo(404);
+	}
+
+	private Map<String, Long> filasReporte(String html) {
+		Map<String, Long> filas = new LinkedHashMap<>();
+		Pattern.compile("<tr><th scope=\"row\">([^<]*)</th><td>(\\d+)</td></tr>")
+				.matcher(html).results().forEach(fila -> filas.put(fila.group(1), Long.valueOf(fila.group(2))));
+		return filas;
 	}
 
 	private boolean hayLogin() {
