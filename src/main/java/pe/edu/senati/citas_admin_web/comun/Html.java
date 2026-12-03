@@ -12,6 +12,7 @@ public final class Html {
 
 	private static final String[][] MENU = {
 		{"/web/inicio", "Inicio"},
+		{"/web/hibernate", "Hibernate"},
 		{"/web/recepcionistas", "Recepcionistas"},
 		{"/web/usuarios", "Usuarios"},
 		{"/web/horarios", "Horarios"},
