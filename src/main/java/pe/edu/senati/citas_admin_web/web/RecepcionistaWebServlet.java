@@ -8,12 +8,14 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import pe.edu.senati.citas_admin_web.comun.Html;
 import pe.edu.senati.citas_admin_web.dao.RecepcionistaDao;
+import pe.edu.senati.citas_admin_web.dto.CuentaDTO;
 import pe.edu.senati.citas_admin_web.modelo.Recepcionista;
 
 /**
  * Páginas de recepcionistas escritas con out.println (sin Thymeleaf):
  * GET /web/recepcionistas              lista
  * GET /web/recepcionistas/editar?id=5  formulario (al guardar: PUT /api/recepcionistas/5 con fetch)
+ * GET /web/recepcionistas/cuenta?id=1  reto 3: cuenta vinculada a la recepcionista
  */
 @WebServlet("/web/recepcionistas/*")
 public class RecepcionistaWebServlet extends HttpServlet {
@@ -29,10 +31,13 @@ public class RecepcionistaWebServlet extends HttpServlet {
 		try {
 			if ("/editar".equals(req.getPathInfo())) {
 				editar(req, resp);
+			} else if ("/cuenta".equals(req.getPathInfo())) {
+				cuenta(req, resp);
 			} else {
 				lista(req, resp);
 			}
 		} catch (NumberFormatException e) {
+			resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
 			Html.enviar(req, resp, "Recepcionistas", Html.error("El identificador de la recepcionista debe ser un número."));
 		}
 	}
@@ -74,25 +79,43 @@ public class RecepcionistaWebServlet extends HttpServlet {
 						<td><span class="estado">%s</span></td>
 						<td><div class="acciones">
 						<a class="boton secundario" href="/web/recepcionistas/editar?id=%d" aria-label="Editar a %s">Editar</a>
-						<button class="secundario" type="button" data-cuenta="/api/recepcionistas/%d/cuenta"
-						aria-label="Ver cuenta de %s" aria-haspopup="dialog">Ver cuenta</button>
+						<a class="boton secundario" href="/web/recepcionistas/cuenta?id=%d"
+						aria-label="Ver cuenta de %s">Ver cuenta</a>
 						</div></td></tr>
 						""".formatted(id, nombre, Html.esc(recepcionista.getDni()),
 						telefono == null || telefono.isBlank() ? "Sin teléfono" : Html.esc(telefono),
 						turno, id, nombre, id, nombre));
 			}
-			html.append("""
-					</tbody></table></div>
-					<dialog id="cuenta" aria-labelledby="titulo-cuenta">
-					<h2 id="titulo-cuenta">Cuenta de usuario</h2>
-					<div role="status" aria-atomic="true"></div>
-					<dl hidden><dt>ID de usuario</dt><dd data-id></dd>
-					<dt>Correo</dt><dd data-correo></dd><dt>Estado</dt><dd data-estado></dd></dl>
-					<form method="dialog"><button class="secundario" autofocus>Cerrar</button></form>
-					</dialog>
-					""");
+			html.append("</tbody></table></div>");
 		}
 		Html.enviar(req, resp, "Recepcionistas", html.toString());
+	}
+
+	/** Reto 3: el DAO carga la relación LAZY dentro de la transacción y entrega el DTO. */
+	private void cuenta(HttpServletRequest req, HttpServletResponse resp) throws IOException {
+		Long id = Html.id(req);
+		CuentaDTO cuenta = id == null ? null : dao.cuenta(id).orElse(null);
+		if (cuenta == null) {
+			resp.setStatus(HttpServletResponse.SC_NOT_FOUND);
+			Html.enviar(req, resp, "Cuenta no encontrada",
+					Html.error("No existe ese registro o no tiene cuenta") + volverAlListado());
+			return;
+		}
+		String html = """
+				<div class="tabla">
+				<table><tbody>
+				<tr><th scope="row">Id de la cuenta</th><td>%d</td></tr>
+				<tr><th scope="row">Correo</th><td>%s</td></tr>
+				<tr><th scope="row">Activo</th><td>%s</td></tr>
+				</tbody></table>
+				</div>
+				<p class="acciones-finales">La consola muestra el SELECT que ejecuta Hibernate al cargar la cuenta.</p>
+				""".formatted(cuenta.id(), Html.esc(cuenta.email()), Html.esc(cuenta.activo()));
+		Html.enviar(req, resp, "Cuenta de recepcionista " + id, html + volverAlListado());
+	}
+
+	private String volverAlListado() {
+		return "<a class=\"boton secundario\" href=\"/web/recepcionistas\">Volver</a>";
 	}
 
 	/** Formulario con los datos actuales. Al guardar, el JavaScript envía PUT /api/recepcionistas/{id} con fetch. */

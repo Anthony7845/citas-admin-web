@@ -89,12 +89,6 @@ tbody tr:hover { background: #f8fbfa; }
 .ok { background: #e0f5e9; color: #205b3c; }
 .error { background: #ffeceb; color: #8b2632; }
 
-dialog { width: min(30rem, calc(100% - 2rem)); max-height: calc(100% - 2rem); padding: 1.35rem; border: 1px solid var(--borde); border-radius: 0.85rem; color: inherit; box-shadow: 0 1rem 3rem #12343a33; }
-dialog::backdrop { background: #0d262bd0; }
-dialog dl { margin: 0 0 1rem; }
-dialog dt { font-weight: 650; }
-dialog dd { margin: 0 0 0.7rem; overflow-wrap: anywhere; }
-
 @media (max-width: 48rem) {
     .panel { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
     .lateral { gap: 0.75rem; padding: 1rem; }
