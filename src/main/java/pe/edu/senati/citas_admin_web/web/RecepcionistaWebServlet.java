@@ -1,7 +1,7 @@
 package pe.edu.senati.citas_admin_web.web;
 
 import java.io.IOException;
-import java.time.format.DateTimeParseException;
+import java.util.List;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
@@ -32,29 +32,66 @@ public class RecepcionistaWebServlet extends HttpServlet {
 			} else {
 				lista(req, resp);
 			}
-		} catch (NumberFormatException | DateTimeParseException e) {
-			Html.enviar(req, resp, "Recepcionistas", Html.error("Revisa la URL: el número o la fecha no tiene un formato válido"));
+		} catch (NumberFormatException e) {
+			Html.enviar(req, resp, "Recepcionistas", Html.error("El identificador de la recepcionista debe ser un número."));
 		}
 	}
 
 	private void lista(HttpServletRequest req, HttpServletResponse resp) throws IOException {
 		String filtro = Html.param(req, "turno");
 		StringBuilder html = new StringBuilder();
-		html.append("<form method=\"get\"><label>Turno</label><input type=\"text\" name=\"turno\" value=\"" + Html.esc(filtro) + "\"><button>Filtrar</button> <a href=\"/web/recepcionistas\">Quitar filtro</a></form>");
-
-		html.append("<table><tr><th>Id</th><th>Usuario</th><th>Nombres</th><th>Apellidos</th><th>DNI</th><th>Teléfono</th><th>Turno</th><th>Acción</th></tr>");
-		for (Recepcionista recepcionista : dao.listar(filtro)) {
-			html.append("<tr><td>" + recepcionista.getId() + "</td>"
-					+ "<td>" + Html.esc(recepcionista.getUsuarioId()) + "</td>"
-					+ "<td>" + Html.esc(recepcionista.getNombres()) + "</td>"
-					+ "<td>" + Html.esc(recepcionista.getApellidos()) + "</td>"
-					+ "<td>" + Html.esc(recepcionista.getDni()) + "</td>"
-					+ "<td>" + Html.esc(recepcionista.getTelefono()) + "</td>"
-					+ "<td>" + Html.esc(recepcionista.getTurno()) + "</td>"
-					+ "<td><a href=\"/web/recepcionistas/editar?id=" + recepcionista.getId() + "\">Editar</a></td>"
-					+ "</tr>");
+		html.append("""
+				<form method="get" action="/web/recepcionistas" class="filtros">
+				<div class="campo"><label for="turno">Turno</label>
+				<select id="turno" name="turno">
+				<option value="">Todos</option>
+				""");
+		html.append(opcionesTurno(filtro));
+		html.append("""
+				</select></div>
+				<button type="submit">Filtrar</button>
+				<a class="boton secundario" href="/web/recepcionistas">Quitar filtro</a>
+				</form>
+				""");
+		List<Recepcionista> recepcionistas = dao.listar(filtro);
+		if (recepcionistas.isEmpty()) {
+			html.append("<p class=\"tabla vacio\">No se encontraron recepcionistas.</p>");
+		} else {
+			html.append("""
+					<div class="tabla" role="region" aria-label="Listado de recepcionistas" tabindex="0">
+					<table class="tabla-listado"><thead><tr>
+					<th scope="col">Id</th><th scope="col">Recepcionista</th><th scope="col">DNI</th>
+					<th scope="col">Teléfono</th><th scope="col">Turno</th><th scope="col">Acciones</th>
+					</tr></thead><tbody>
+					""");
+			for (Recepcionista recepcionista : recepcionistas) {
+				Long id = recepcionista.getId();
+				String nombre = Html.esc(nombreCompleto(recepcionista));
+				String telefono = recepcionista.getTelefono();
+				String turno = "MANANA".equals(recepcionista.getTurno()) ? "Mañana" : "Tarde";
+				html.append("""
+						<tr><td>%d</td><th scope="row" class="principal">%s</th><td>%s</td><td>%s</td>
+						<td><span class="estado">%s</span></td>
+						<td><div class="acciones">
+						<a class="boton secundario" href="/web/recepcionistas/editar?id=%d" aria-label="Editar a %s">Editar</a>
+						<button class="secundario" type="button" data-cuenta="/api/recepcionistas/%d/cuenta"
+						aria-label="Ver cuenta de %s" aria-haspopup="dialog">Ver cuenta</button>
+						</div></td></tr>
+						""".formatted(id, nombre, Html.esc(recepcionista.getDni()),
+						telefono == null || telefono.isBlank() ? "Sin teléfono" : Html.esc(telefono),
+						turno, id, nombre, id, nombre));
+			}
+			html.append("""
+					</tbody></table></div>
+					<dialog id="cuenta" aria-labelledby="titulo-cuenta">
+					<h2 id="titulo-cuenta">Cuenta de usuario</h2>
+					<div role="status" aria-atomic="true"></div>
+					<dl hidden><dt>ID de usuario</dt><dd data-id></dd>
+					<dt>Correo</dt><dd data-correo></dd><dt>Estado</dt><dd data-estado></dd></dl>
+					<form method="dialog"><button class="secundario" autofocus>Cerrar</button></form>
+					</dialog>
+					""");
 		}
-		html.append("</table>");
 		Html.enviar(req, resp, "Recepcionistas", html.toString());
 	}
 
@@ -67,11 +104,29 @@ public class RecepcionistaWebServlet extends HttpServlet {
 			Html.enviar(req, resp, "No encontrado", Html.error("No existe ese registro"));
 			return;
 		}
-		String html = "<form onsubmit=\"event.preventDefault(); "
-				+ "api('PUT', '/api/recepcionistas/" + id + "', datosDe(this), '/web/recepcionistas?ok')\">"
-				+ "<label>Teléfono</label><input type=\"text\" name=\"telefono\" value=\"" + Html.esc(recepcionista.getTelefono()) + "\">"
-				+ "<label>Turno</label><input type=\"text\" name=\"turno\" value=\"" + Html.esc(recepcionista.getTurno()) + "\">"
-				+ "<br><button>Guardar</button> <a href=\"/web/recepcionistas\">Cancelar</a></form>";
-		Html.enviar(req, resp, "Editar: " + recepcionista.getNombres() + " " + recepcionista.getApellidos(), html);
+		String html = """
+				<form class="formulario" method="post" onsubmit="event.preventDefault();
+					api('PUT', '/api/recepcionistas/%d', datosDe(this), '/web/recepcionistas?ok', event.submitter)">
+				<div><label for="telefono">Teléfono</label>
+				<input type="tel" id="telefono" name="telefono" maxlength="15" value="%s"></div>
+				<div><label for="turno">Turno</label>
+				<select id="turno" name="turno" required>%s</select></div>
+				<div class="acciones">
+				<button type="submit">Guardar</button>
+				<a class="boton secundario" href="/web/recepcionistas">Cancelar</a>
+				</div></form>
+				""".formatted(id, Html.esc(recepcionista.getTelefono()), opcionesTurno(recepcionista.getTurno()));
+		Html.enviar(req, resp, "Editar a " + nombreCompleto(recepcionista), html);
+	}
+
+	private String opcionesTurno(String turno) {
+		return """
+				<option value="MANANA"%s>Mañana</option>
+				<option value="TARDE"%s>Tarde</option>
+				""".formatted("MANANA".equals(turno) ? " selected" : "", "TARDE".equals(turno) ? " selected" : "");
+	}
+
+	private String nombreCompleto(Recepcionista recepcionista) {
+		return recepcionista.getNombres() + " " + recepcionista.getApellidos();
 	}
 }

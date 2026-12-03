@@ -46,7 +46,7 @@ public class LoginWebServlet extends HttpServlet {
         }
 
         String aviso = req.getParameter("salio") != null
-                ? "<p class=\"ok\">Cerraste sesión.</p>"
+                ? "<p class=\"ok\" role=\"status\">Cerraste sesión.</p>"
                 : "";
 
         Html.enviar(
@@ -101,15 +101,14 @@ public class LoginWebServlet extends HttpServlet {
      */
     private String formulario(String email) {
 
-        return "<form method=\"post\" action=\"/web/login\">"
-                + "<label>Correo</label>"
-                + "<input type=\"email\" name=\"email\" value=\""
-                + Html.esc(email) + "\">"
-
-                + "<label>Contraseña</label>"
-                + "<input type=\"password\" name=\"password\">"
-
-                + "<br><button>Entrar</button>"
-                + "</form>";
+        return """
+                <form method="post" action="/web/login" class="formulario">
+                <div><label for="email">Correo</label>
+                <input type="email" id="email" name="email" value="%s" autocomplete="username" required></div>
+                <div><label for="password">Contraseña</label>
+                <input type="password" id="password" name="password" autocomplete="current-password" required></div>
+                <button type="submit">Entrar</button>
+                </form>
+                """.formatted(Html.esc(email));
     }
 }

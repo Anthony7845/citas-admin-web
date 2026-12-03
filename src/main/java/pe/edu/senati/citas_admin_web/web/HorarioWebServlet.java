@@ -5,7 +5,10 @@ import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.time.DayOfWeek;
+import java.time.format.TextStyle;
 import java.util.List;
+import java.util.Locale;
 import pe.edu.senati.citas_admin_web.comun.Html;
 import pe.edu.senati.citas_admin_web.dao.HorarioDao;
 import pe.edu.senati.citas_admin_web.dto.HorarioDTO;
@@ -14,6 +17,7 @@ import pe.edu.senati.citas_admin_web.dto.HorarioDTO;
 @WebServlet("/web/horarios")
 public class HorarioWebServlet extends HttpServlet {
 
+	private static final Locale ESPANOL = Locale.forLanguageTag("es-PE");
 	private final HorarioDao dao;
 
 	public HorarioWebServlet(HorarioDao dao) {
@@ -27,24 +31,11 @@ public class HorarioWebServlet extends HttpServlet {
 		try {
 			Long terapistaId = filtro == null ? null : Long.valueOf(filtro);
 			List<HorarioDTO> horarios = dao.listar(terapistaId);
-			html.append("<div style=\"overflow-x:auto\"><table><thead><tr>"
-					+ "<th>Id</th><th>Terapista</th><th>Día (1 = lunes ... 7 = domingo)</th>"
-					+ "<th>Hora de inicio</th><th>Hora de fin</th><th>Acción</th>"
-					+ "</tr></thead><tbody>");
-			for (HorarioDTO horario : horarios) {
-				html.append("<tr><td>").append(horario.id()).append("</td>")
-						.append("<td>").append(Html.esc(horario.terapista())).append("</td>")
-						.append("<td>").append(Html.esc(horario.diaSemana())).append("</td>")
-						.append("<td>").append(Html.esc(horario.horaInicio())).append("</td>")
-						.append("<td>").append(Html.esc(horario.horaFin())).append("</td>")
-						.append("<td><button type=\"button\" class=\"peligro\" onclick=\"if (confirm('¿Borrar este horario?')) ")
-						.append("api('DELETE', '/api/horarios/").append(horario.id())
-						.append("', null, location.href)\">Borrar</button></td></tr>");
-			}
 			if (horarios.isEmpty()) {
-				html.append("<tr><td colspan=\"6\">No se encontraron horarios para este terapista.</td></tr>");
+				html.append("<p class=\"tabla vacio\">No se encontraron horarios para este terapista.</p>");
+			} else {
+				html.append(tabla(horarios));
 			}
-			html.append("</tbody></table></div>");
 		} catch (NumberFormatException e) {
 			html.append(Html.error("Revisa el filtro: el número no tiene un formato válido"));
 		}
@@ -52,11 +43,32 @@ public class HorarioWebServlet extends HttpServlet {
 	}
 
 	private String formulario(String filtro) {
-		return "<form method=\"get\" action=\"/web/horarios\">"
-				+ "<label for=\"terapistaId\">Terapista (id)</label>"
-				+ "<input type=\"number\" id=\"terapistaId\" name=\"terapistaId\" value=\""
-				+ Html.esc(filtro) + "\">"
-				+ "<button type=\"submit\">Filtrar</button> "
-				+ "<a href=\"/web/horarios\">Quitar filtro</a></form>";
+		return """
+				<form method="get" action="/web/horarios" class="filtros">
+				<div class="campo"><label for="terapistaId">Terapista (ID)</label>
+				<input type="number" id="terapistaId" name="terapistaId" value="%s"></div>
+				<button type="submit">Filtrar</button>
+				<a class="boton secundario" href="/web/horarios">Quitar filtro</a></form>
+				""".formatted(Html.esc(filtro));
+	}
+
+	private String tabla(List<HorarioDTO> horarios) {
+		StringBuilder html = new StringBuilder("""
+				<div class="tabla" role="region" aria-label="Listado de horarios" tabindex="0">
+				<table class="tabla-listado"><thead><tr>
+				<th scope="col">Id</th><th scope="col">Terapista</th><th scope="col">Día</th>
+				<th scope="col">Hora de inicio</th><th scope="col">Hora de fin</th><th scope="col">Acción</th>
+				</tr></thead><tbody>
+				""");
+		for (HorarioDTO horario : horarios) {
+			String dia = DayOfWeek.of(horario.diaSemana()).getDisplayName(TextStyle.FULL, ESPANOL);
+			html.append("""
+					<tr><td>%d</td><th scope="row" class="principal">%s</th><td>%s</td><td>%s</td><td>%s</td>
+					<td><button type="button" class="peligro" aria-label="Borrar horario %d"
+					onclick="if (confirm('¿Borrar este horario?')) api('DELETE', '/api/horarios/%d', null, location.href, this)">Borrar</button></td></tr>
+					""".formatted(horario.id(), Html.esc(horario.terapista()), Html.esc(dia),
+					Html.esc(horario.horaInicio()), Html.esc(horario.horaFin()), horario.id(), horario.id()));
+		}
+		return html.append("</tbody></table></div>").toString();
 	}
 }

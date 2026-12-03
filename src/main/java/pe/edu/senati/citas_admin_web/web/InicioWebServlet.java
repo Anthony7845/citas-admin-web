@@ -25,15 +25,26 @@ public class InicioWebServlet extends HttpServlet {
 
 		Object inicio = getServletContext().getAttribute("inicio");
 		AtomicInteger activas = (AtomicInteger) getServletContext().getAttribute("sesionesActivas");
-		String html = saludo
-				+ "<ul>"
-				+ "<li><a href=\"/web/parametros\">Parámetros</a> (integrante 1)</li>"
-				+ "<li><a href=\"/web/recepcionistas\">Recepcionistas</a> (integrante 2)</li>"
-				+ "<li><a href=\"/web/usuarios\">Usuarios</a> (integrante 3)</li>"
-				+ "<li><a href=\"/web/horarios\">Horarios</a> (integrante 4)</li>"
-				+ "</ul>"
-				+ "<table><tbody><tr><th>La aplicación arrancó</th><td>" + Html.esc(inicio) + "</td></tr>"
-				+ "<tr><th>Sesiones activas</th><td>" + activas.get() + "</td></tr></tbody></table>";
+		String html = saludo + """
+				<nav class="modulos" aria-label="Acceso a los módulos">
+				<a class="modulo" href="/web/recepcionistas"><strong>Recepcionistas</strong>
+				<span>Consulta cuentas y actualiza teléfonos y turnos.</span>
+				<span class="modulo-flecha" aria-hidden="true">→</span></a>
+				<a class="modulo" href="/web/usuarios"><strong>Usuarios</strong>
+				<span>Busca usuarios y registra cuentas con un rol.</span>
+				<span class="modulo-flecha" aria-hidden="true">→</span></a>
+				<a class="modulo" href="/web/horarios"><strong>Horarios</strong>
+				<span>Consulta los horarios de atención por terapista.</span>
+				<span class="modulo-flecha" aria-hidden="true">→</span></a>
+				<a class="modulo" href="/web/parametros"><strong>Parámetros</strong>
+				<span>Consulta los valores de configuración.</span>
+				<span class="modulo-flecha" aria-hidden="true">→</span></a>
+				</nav>
+				<details class="diagnostico"><summary>Estado de la aplicación</summary><div class="tabla">
+				<table><tbody><tr><th>La aplicación arrancó</th><td>%s</td></tr>
+				<tr><th>Sesiones activas</th><td>%d</td></tr></tbody></table>
+				</div></details>
+				""".formatted(Html.esc(inicio), activas.get());
 		Html.enviar(req, resp, "Módulo Administrador", html);
 	}
 }
