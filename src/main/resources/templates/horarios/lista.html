@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{horarios/fragments :: cabeza('Horarios')}"></head>
+<body class="panel">
+<a class="saltar" href="#contenido">Ir al contenido</a>
+<aside th:replace="~{horarios/fragments :: menu('page')}"></aside>
+<main id="contenido" tabindex="-1">
+    <header class="encabezado">
+        <div class="acciones">
+            <h1>Horarios</h1>
+            <a class="boton" th:href="@{/horarios/reporte}">Reporte</a>   <!-- reto 4 -->
+        </div>
+    </header>
+    <div th:replace="~{horarios/fragments :: mensajes}"></div>
+
+    <!-- Formulario GET: el filtro viaja en la URL (/horarios?terapistaId=...) -->
+    <form class="filtros" th:action="@{/horarios}" method="get">
+        <div class="campo">
+            <label for="terapistaId">Terapista (ID)</label>
+            <input type="text" id="terapistaId" name="terapistaId" th:value="${terapistaId}" placeholder="Terapista">
+        </div>
+        <button type="submit">Ver</button>
+        <a class="boton secundario" th:href="@{/horarios}">Limpiar</a>
+    </form>
+
+    <p th:if="${#lists.isEmpty(horarios)}" class="tabla vacio">No hay registros.</p>
+    <div th:unless="${#lists.isEmpty(horarios)}" class="tabla" role="region"
+         aria-label="Listado de horarios" tabindex="0">
+        <table class="tabla-listado">
+            <thead>
+            <tr>
+                <th scope="col">Día (1 = lunes ... 7 = domingo)</th>
+                <th scope="col">Hora de inicio</th>
+                <th scope="col">Hora de fin</th>
+                <th scope="col">Terapista</th>
+                <th scope="col">Acciones</th>
+            </tr>
+            </thead>
+            <tbody>
+            <!--/* HorarioDTO es un record: x.campo() */-->
+            <tr th:each="x : ${horarios}">
+                <td th:text="${x.diaSemana() != null ? x.diaSemana() : '-'}">-</td>
+                <td th:text="${x.horaInicio() == null ? '-' : #temporals.format(x.horaInicio(), 'HH:mm')}">-</td>
+                <td th:text="${x.horaFin() == null ? '-' : #temporals.format(x.horaFin(), 'HH:mm')}">-</td>
+                <th scope="row" class="principal" th:text="${x.terapista()}">-</th>
+                <td>
+                    <div class="acciones">
+                        <form th:action="@{/horarios/{id}/borrar(id=${x.id()})}" method="post">
+                            <button type="submit" class="peligro">Borrar</button>
+                        </form>
+                    </div>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+</body>
+</html>
