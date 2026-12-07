@@ -1,7 +1,7 @@
 package pe.edu.senati.citas_admin_web.web;
 
 import java.io.IOException;
-import java.util.List;
+import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
@@ -11,8 +11,8 @@ import pe.edu.senati.citas_admin_web.dao.RecepcionistaDao;
 import pe.edu.senati.citas_admin_web.modelo.Recepcionista;
 
 /**
- * Páginas de recepcionistas escritas con out.println (sin Thymeleaf):
- * GET /web/recepcionistas              lista
+ * Formulario de edición y acceso anterior al listado de recepcionistas:
+ * GET /web/recepcionistas              reenvía al listado Thymeleaf
  * GET /web/recepcionistas/editar?id=5  formulario (al guardar: PUT /api/recepcionistas/5 con fetch)
  */
 @WebServlet("/web/recepcionistas/*")
@@ -25,74 +25,16 @@ public class RecepcionistaWebServlet extends HttpServlet {
 	}
 
 	@Override
-	protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws IOException {
+	protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws IOException, ServletException {
 		try {
 			if ("/editar".equals(req.getPathInfo())) {
 				editar(req, resp);
 			} else {
-				lista(req, resp);
+				req.getRequestDispatcher("/recepcionistas").forward(req, resp);
 			}
 		} catch (NumberFormatException e) {
 			Html.enviar(req, resp, "Recepcionistas", Html.error("El identificador de la recepcionista debe ser un número."));
 		}
-	}
-
-	private void lista(HttpServletRequest req, HttpServletResponse resp) throws IOException {
-		String filtro = Html.param(req, "turno");
-		StringBuilder html = new StringBuilder();
-		html.append("""
-				<form method="get" action="/web/recepcionistas" class="filtros">
-				<div class="campo"><label for="turno">Turno</label>
-				<select id="turno" name="turno">
-				<option value="">Todos</option>
-				""");
-		html.append(opcionesTurno(filtro));
-		html.append("""
-				</select></div>
-				<button type="submit">Filtrar</button>
-				<a class="boton secundario" href="/web/recepcionistas">Quitar filtro</a>
-				</form>
-				""");
-		List<Recepcionista> recepcionistas = dao.listar(filtro);
-		if (recepcionistas.isEmpty()) {
-			html.append("<p class=\"tabla vacio\">No se encontraron recepcionistas.</p>");
-		} else {
-			html.append("""
-					<div class="tabla" role="region" aria-label="Listado de recepcionistas" tabindex="0">
-					<table class="tabla-listado"><thead><tr>
-					<th scope="col">Id</th><th scope="col">Recepcionista</th><th scope="col">DNI</th>
-					<th scope="col">Teléfono</th><th scope="col">Turno</th><th scope="col">Acciones</th>
-					</tr></thead><tbody>
-					""");
-			for (Recepcionista recepcionista : recepcionistas) {
-				Long id = recepcionista.getId();
-				String nombre = Html.esc(nombreCompleto(recepcionista));
-				String telefono = recepcionista.getTelefono();
-				String turno = "MANANA".equals(recepcionista.getTurno()) ? "Mañana" : "Tarde";
-				html.append("""
-						<tr><td>%d</td><th scope="row" class="principal">%s</th><td>%s</td><td>%s</td>
-						<td><span class="estado">%s</span></td>
-						<td><div class="acciones">
-						<a class="boton secundario" href="/web/recepcionistas/editar?id=%d" aria-label="Editar a %s">Editar</a>
-						<button class="secundario" type="button" data-cuenta="/api/recepcionistas/%d/cuenta"
-						aria-label="Ver cuenta de %s" aria-haspopup="dialog">Ver cuenta</button>
-						</div></td></tr>
-						""".formatted(id, nombre, Html.esc(recepcionista.getDni()),
-						telefono == null || telefono.isBlank() ? "Sin teléfono" : Html.esc(telefono),
-						turno, id, nombre, id, nombre));
-			}
-			html.append("""
-					</tbody></table></div>
-					<dialog id="cuenta" aria-labelledby="titulo-cuenta">
-					<h2 id="titulo-cuenta">Cuenta de usuario</h2>
-					<div role="status" aria-atomic="true"></div>
-					<dl hidden><dt>ID de usuario</dt><dd data-id></dd>
-					<dt>Correo</dt><dd data-correo></dd><dt>Estado</dt><dd data-estado></dd></dl>
-					<form method="dialog"><button class="secundario" autofocus>Cerrar</button></form>
-					</dialog>
-					""");
-		}
-		Html.enviar(req, resp, "Recepcionistas", html.toString());
 	}
 
 	/** Formulario con los datos actuales. Al guardar, el JavaScript envía PUT /api/recepcionistas/{id} con fetch. */

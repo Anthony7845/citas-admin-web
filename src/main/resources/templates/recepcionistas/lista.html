@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmentos :: cabeza('Recepcionistas')}"></head>
+<body class="panel">
+<a class="saltar" href="#contenido">Ir al contenido</a>
+<aside th:replace="~{fragmentos :: menu('recepcionistas')}"></aside>
+<main id="contenido" tabindex="-1">
+    <header class="encabezado"><h1>Recepcionistas</h1></header>
+    <p th:if="${param.ok != null}" class="ok" role="status">Los cambios se guardaron.</p>
+    <form method="get" th:action="@{/recepcionistas}" class="filtros">
+        <div class="campo">
+            <label for="turno">Turno</label>
+            <select id="turno" name="turno">
+                <option value="">Todos</option>
+                <option value="MANANA" th:selected="${turno == 'MANANA'}">Mañana</option>
+                <option value="TARDE" th:selected="${turno == 'TARDE'}">Tarde</option>
+            </select>
+        </div>
+        <button type="submit">Filtrar</button>
+        <a class="boton secundario" th:href="@{/recepcionistas}">Quitar filtro</a>
+    </form>
+    <p th:if="${#lists.isEmpty(recepcionistas)}" class="tabla vacio">No se encontraron recepcionistas.</p>
+    <div th:unless="${#lists.isEmpty(recepcionistas)}" class="tabla" role="region"
+         aria-label="Listado de recepcionistas" tabindex="0">
+        <table class="tabla-listado">
+            <thead>
+            <tr>
+                <th scope="col">Id</th><th scope="col">Recepcionista</th><th scope="col">DNI</th>
+                <th scope="col">Teléfono</th><th scope="col">Turno</th><th scope="col">Acciones</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="x : ${recepcionistas}" th:with="nombre=${x.nombres + ' ' + x.apellidos}">
+                <td th:text="${x.id}">1</td>
+                <th scope="row" class="principal" th:text="${nombre}">Recepcionista</th>
+                <td th:text="${x.dni}">-</td>
+                <td th:text="${#strings.isEmpty(x.telefono) ? 'Sin teléfono' : x.telefono}">-</td>
+                <td><span class="estado" th:text="${x.turno == 'MANANA' ? 'Mañana' : 'Tarde'}">Mañana</span></td>
+                <td><div class="acciones">
+                    <a class="boton secundario" th:href="@{/web/recepcionistas/editar(id=${x.id})}"
+                       th:attr="aria-label=${'Editar a ' + nombre}">Editar</a>
+                    <a class="boton secundario" th:href="@{/recepcionistas/{id}(id=${x.id})}"
+                       th:attr="aria-label=${'Ver cuenta de ' + nombre}">Ver cuenta</a>
+                </div></td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+</body>
+</html>
