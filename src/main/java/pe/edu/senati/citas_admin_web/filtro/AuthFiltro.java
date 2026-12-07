@@ -23,7 +23,7 @@ import pe.edu.senati.citas_admin_web.modelo.UsuarioSesion;
  * Sin sesion devuelve 401 para API y redirige al login para paginas.
  * Sin rol autorizado devuelve 403.
  */
-@WebFilter({"/api/*", "/web/*"})
+@WebFilter({"/api/*", "/web/*", "/hibernate/*"})
 public class AuthFiltro implements Filter {
 
     private static final Set<String> ROLES = Set.of("ADMIN");
@@ -51,7 +51,7 @@ public class AuthFiltro implements Filter {
 
         HttpSession sesion = req.getSession(false);
 
-        boolean pagina = req.getRequestURI().startsWith("/web/");
+        boolean pagina = !req.getServletPath().startsWith("/api/");
 
         if (sesion == null
                 || sesion.getAttribute(Sesion.USUARIO) == null) {

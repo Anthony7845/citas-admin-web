@@ -15,7 +15,8 @@ public final class Html {
 		{"/web/recepcionistas", "Recepcionistas"},
 		{"/web/usuarios", "Usuarios"},
 		{"/web/horarios", "Horarios"},
-		{"/web/parametros", "Parámetros"}
+		{"/web/parametros", "Parámetros"},
+		{"/hibernate", "Hibernate"}
 	};
 
 	private Html() {

@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmentos :: cabeza('Hibernate')}"></head>
+<body class="panel">
+<a class="saltar" href="#contenido">Ir al contenido</a>
+<aside th:replace="~{fragmentos :: menu('hibernate')}"></aside>
+<main id="contenido" tabindex="-1">
+    <header class="encabezado"><h1>Hibernate por dentro</h1></header>
+    <div th:replace="~{fragmentos :: mensajes}"></div>
+
+    <h2>Estadísticas</h2>
+    <div class="tabla">
+        <table>
+            <thead>
+            <tr><th>Contador</th><th>Valor</th><th>Qué significa</th></tr>
+            </thead>
+            <tbody>
+            <tr th:each="f : ${filas}">
+                <th scope="row" th:text="${f.texto()}">Consultas SQL</th>
+                <td><strong th:text="${f.valor()}">0</strong></td>
+                <td th:text="${f.significado()}">Sentencias preparadas</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+    <form th:action="@{/hibernate/reiniciar}" method="post">
+        <button type="submit">Reiniciar contadores</button>
+    </form>
+
+    <h2>Probar la caché de segundo nivel</h2>
+    <ol>
+        <li>Pulsa <strong>Reiniciar contadores</strong>.</li>
+        <li>Abre el <a th:href="@{/web/parametros(id=1)}" target="_blank" rel="noopener">parámetro 1</a> y recárgalo dos veces.</li>
+        <li>Recarga esta página y revisa cómo aumentó <strong>Aciertos de caché</strong>.</li>
+    </ol>
+
+    <h2>Caché de primer nivel</h2>
+    <p>Dentro de una transacción se pide dos veces el mismo registro con <code>em.find</code>.
+        La primera búsqueda omite la caché compartida para demostrar el efecto de la caché de la sesión.</p>
+    <p th:if="${primer == null}">El parámetro 1 no está disponible para la prueba.</p>
+    <dl th:if="${primer != null}">
+        <dt>¿Es el mismo objeto?</dt>
+        <dd><span th:classappend="${primer['mismoObjeto']} ? 'ok' : 'error'"
+                  th:text="${primer['mismoObjeto']} ? 'Sí' : 'No'">Sí</span></dd>
+        <dt>Consultas SQL que hizo</dt>
+        <dd th:text="${primer['consultasSql']}">1</dd>
+    </dl>
+</main>
+</body>
+</html>
