@@ -35,7 +35,7 @@ class RecepcionistasIntegrationTests {
 
         HttpResponse<String> lista = get("/recepcionistas");
         assertThat(lista.statusCode()).isEqualTo(200);
-        assertThat(lista.body()).contains("href=\"/recepcionistas/1\"", "Ver cuenta");
+        assertThat(lista.body()).contains("href=\"/recepcionistas/1\"", "Ver cuenta", "href=\"/hibernate\"");
 
         HttpResponse<String> listaAnterior = get("/web/recepcionistas?turno=TARDE&ok");
         assertThat(listaAnterior.statusCode()).isEqualTo(200);
@@ -60,6 +60,18 @@ class RecepcionistasIntegrationTests {
 
         iniciarSesion();
         assertThat(get("/recepcionistas/99999").statusCode()).isEqualTo(404);
+    }
+
+    @Test
+    void hibernateSigueDisponibleParaUnAdministrador() throws Exception {
+        HttpResponse<String> sinSesion = get("/hibernate");
+        assertThat(sinSesion.statusCode()).isEqualTo(302);
+        assertThat(sinSesion.headers().firstValue("Location")).contains("/web/login");
+
+        iniciarSesion();
+        HttpResponse<String> pagina = get("/hibernate");
+        assertThat(pagina.statusCode()).isEqualTo(200);
+        assertThat(pagina.body()).contains("Hibernate por dentro");
     }
 
     private void iniciarSesion() throws Exception {

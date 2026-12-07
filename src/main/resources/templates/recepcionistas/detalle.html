@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{recepcionistas/fragments :: cabeza('Recepcionista')}"></head>
+<head th:replace="~{fragmentos :: cabeza('Recepcionista')}"></head>
 <body class="panel">
 <a class="saltar" href="#contenido">Ir al contenido</a>
-<aside th:replace="~{recepcionistas/fragments :: menu('location')}"></aside>
+<aside th:replace="~{fragmentos :: menu('recepcionistas')}"></aside>
 <main id="contenido" tabindex="-1">
     <header class="encabezado"><h1>Recepcionista <span th:text="${x.id}">1</span></h1></header>
     <div class="tabla">
