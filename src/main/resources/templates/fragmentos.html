@@ -1,30 +1,57 @@
+
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
+
 <head th:fragment="cabeza(titulo)">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title th:text="${titulo} + ' · Administración de citas'">Administración de citas</title>
+    <title th:text="${titulo} + ' · Administración de citas'">
+        Administración de citas
+    </title>
     <link rel="stylesheet" th:href="@{/css/admin.css}">
 </head>
+
 <body>
+
 <aside th:fragment="menu(activo)" class="lateral">
-    <a class="marca" th:href="@{/web/inicio}">Administración de citas</a>
+
+    <a class="marca" th:href="@{/web/inicio}">
+        Administración de citas
+    </a>
+
     <nav aria-label="Módulos">
         <a th:href="@{/web/inicio}">Inicio</a>
         <a th:href="@{/web/recepcionistas}">Recepcionistas</a>
         <a th:href="@{/web/usuarios}">Usuarios</a>
         <a th:href="@{/web/horarios}">Horarios</a>
         <a th:href="@{/web/parametros}">Parámetros</a>
-        <a th:href="@{/hibernate}" th:attr="aria-current=${activo == 'hibernate' ? 'page' : null}">Hibernate</a>
+        <a th:href="@{/hibernate}"
+           th:attr="aria-current=${activo == 'hibernate' ? 'page' : null}">
+            Hibernate
+        </a>
+
+        <a th:href="@{/usuarios}">Usuarios Thymeleaf</a>
+        <a th:href="@{/usuarios/resumen}">Resumen de auditorías</a>
     </nav>
+
     <div class="sesion" th:if="${session.usuario != null}">
-        <span class="usuario" th:text="${session.usuario.email()}">Correo</span>
+        <span class="usuario"
+              th:text="${session.usuario.email()}">
+            Correo
+        </span>
+
         <a th:href="@{/web/salir}">Cerrar sesión</a>
     </div>
+
 </aside>
+
 <div th:fragment="mensajes">
-    <p th:if="${mensaje}" th:text="${mensaje}" class="ok" role="status">Guardado</p>
-    <p th:if="${error}" th:text="${error}" class="error" role="alert">Error</p>
+    <p th:if="${mensaje}" th:text="${mensaje}"
+       class="ok" role="status">Guardado</p>
+
+    <p th:if="${error}" th:text="${error}"
+       class="error" role="alert">Error</p>
 </div>
+
 </body>
 </html>
