@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{recepcionistas/fragments :: cabeza('Recepcionista')}"></head>
+<body class="panel">
+<a class="saltar" href="#contenido">Ir al contenido</a>
+<aside th:replace="~{recepcionistas/fragments :: menu('location')}"></aside>
+<main id="contenido" tabindex="-1">
+    <header class="encabezado"><h1>Recepcionista <span th:text="${x.id}">1</span></h1></header>
+    <div class="tabla">
+        <table aria-label="Datos de la recepcionista">
+            <tbody>
+            <tr><th scope="row">Usuario</th><td th:text="${x.usuarioId ?: '-'}">-</td></tr>
+            <tr><th scope="row">Nombres</th><td th:text="${x.nombres ?: '-'}">-</td></tr>
+            <tr><th scope="row">Apellidos</th><td th:text="${x.apellidos ?: '-'}">-</td></tr>
+            <tr><th scope="row">DNI</th><td th:text="${x.dni ?: '-'}">-</td></tr>
+            <tr><th scope="row">Teléfono</th><td th:text="${x.telefono ?: '-'}">-</td></tr>
+            <tr><th scope="row">Turno</th><td th:text="${x.turno ?: '-'}">-</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <section class="acciones-finales" aria-labelledby="cuenta">
+        <h2 id="cuenta">Cuenta de usuario</h2>
+        <div class="tabla">
+            <table aria-labelledby="cuenta">
+                <tbody>
+                <tr><th scope="row">Id de la cuenta</th><td th:text="${cuenta.id()}">1</td></tr>
+                <tr><th scope="row">Correo</th><td th:text="${cuenta.email()}">Correo</td></tr>
+                <tr>
+                    <th scope="row">Estado</th>
+                    <td><span class="estado"
+                              th:classappend="${cuenta.activo() != true} ? 'estado-inactivo'"
+                              th:text="${cuenta.activo() == true} ? 'Activa' : 'Inactiva'">Activa</span></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+    <div class="acciones-finales">
+        <a class="boton secundario" th:href="@{/recepcionistas}">Volver</a>
+    </div>
+</main>
+</body>
+</html>
