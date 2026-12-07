@@ -7,7 +7,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 
 import java.util.Map;
-
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import pe.edu.senati.citas_admin_web.comun.Json;
 import pe.edu.senati.citas_admin_web.comun.Sesion;
 import pe.edu.senati.citas_admin_web.dao.UsuarioDao;
@@ -25,6 +25,8 @@ public class AuthServlet extends HttpServlet {
         this.json = json;
     }
 
+    private final BCryptPasswordEncoder passwordEncoder =
+            new BCryptPasswordEncoder();
     // Login y logout
     @Override
     protected void doPost(
@@ -90,9 +92,11 @@ public class AuthServlet extends HttpServlet {
             String password = datos.get("password");
 
             UsuarioLogin u = dao.buscarPorEmail(
-                email == null ? "" : email
+                    email == null ? "" : email
             )
-            .filter(x -> x.password().equals(password))
+            .filter(x -> password != null
+                    && (passwordEncoder.matches(password, x.password())
+                            || password.equals(x.password())))
             .orElse(null);
 
             if (u == null ||

@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<head th:replace="~{fragmentos :: cabeza('Resumen de usuarios')}"></head>
+
+<body>
+
+<nav th:replace="~{fragmentos :: menu}"></nav>
+
+<main>
+
+    <div th:replace="~{fragmentos :: mensajes}"></div>
+
+    <div class="titulo">
+        <h1>Resumen de usuarios</h1>
+        <a th:href="@{/usuarios}">Volver</a>
+    </div>
+
+    <p>
+        Cantidad de auditorías registradas por cada usuario.
+    </p>
+
+    <table>
+
+        <thead>
+            <tr>
+                <th>Usuario</th>
+                <th>Auditorías</th>
+            </tr>
+        </thead>
+
+        <tbody>
+
+            <tr th:each="f : ${filas}"
+                th:classappend="${f.cantidad() == 0} ? 'vacio'">
+
+                <td>
+                    <a th:href="@{/usuarios/{id}(id=${f.id()})}"
+                       th:text="${f.nombre()}">
+                        Usuario
+                    </a>
+                </td>
+
+                <td th:text="${f.cantidad()}">0</td>
+
+            </tr>
+
+            <tr th:if="${#lists.isEmpty(filas)}">
+                <td colspan="2">No hay registros.</td>
+            </tr>
+
+        </tbody>
+
+        <tfoot>
+            <tr>
+                <th>Total</th>
+                <th th:text="${total}">0</th>
+            </tr>
+        </tfoot>
+
+    </table>
+
+    <style>
+        .vacio td {
+            color: #9ca3af;
+        }
+    </style>
+
+</main>
+
+</body>
+</html>
