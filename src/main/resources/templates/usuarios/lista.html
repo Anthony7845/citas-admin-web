@@ -1,57 +1,228 @@
+
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
 
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Usuarios</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            background: #f1f5f9;
+            color: #1e293b;
+        }
+
+        main {
+            max-width: 1100px;
+            margin: 40px auto;
+            padding: 30px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+        }
+
+        .titulo {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+        }
+
+        h1 {
+            color: #1e3a5f;
+            margin: 0;
+        }
+
+        .btn {
+            display: inline-block;
+            padding: 10px 18px;
+            border-radius: 6px;
+            text-decoration: none;
+            font-weight: bold;
+            transition: 0.2s;
+        }
+
+        .btn-resumen {
+            background: #2563eb;
+            color: white;
+        }
+
+        .btn-resumen:hover {
+            background: #1d4ed8;
+        }
+
+        form {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        input {
+            padding: 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            width: 280px;
+            outline: none;
+        }
+
+        input:focus {
+            border-color: #2563eb;
+        }
+
+        button {
+            padding: 10px 18px;
+            border: none;
+            border-radius: 6px;
+            background: #1e3a5f;
+            color: white;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #334e75;
+        }
+
+        .limpiar {
+            color: #64748b;
+            padding: 10px;
+            text-decoration: none;
+        }
+
+        .tabla-contenedor {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        thead {
+            background: #1e3a5f;
+            color: white;
+        }
+
+        th, td {
+            padding: 13px;
+            border-bottom: 1px solid #e2e8f0;
+            text-align: left;
+        }
+
+        tbody tr:nth-child(even) {
+            background: #f8fafc;
+        }
+
+        tbody tr:hover {
+            background: #eaf2ff;
+        }
+
+        .activo {
+            color: #15803d;
+            font-weight: bold;
+        }
+
+        .inactivo {
+            color: #dc2626;
+            font-weight: bold;
+        }
+
+        .vacio {
+            text-align: center;
+            padding: 25px;
+            color: #64748b;
+        }
+
+        @media (max-width: 600px) {
+            main {
+                margin: 15px;
+                padding: 15px;
+            }
+
+            .titulo, form {
+                flex-wrap: wrap;
+            }
+
+            input {
+                width: 100%;
+            }
+        }
+    </style>
 </head>
 
 <body>
 
-    <main>
+<main>
 
-        <div class="titulo">
-            <h1>Usuarios</h1>
+    <div class="titulo">
+        <h1>Gestión de usuarios</h1>
 
-            <a th:href="@{/usuarios/resumen}">
-                Resumen
-            </a>
-        </div>
+        <a class="btn btn-resumen"
+           th:href="@{/usuarios/resumen}">
+            Ver resumen
+        </a>
+    </div>
 
-        <form th:action="@{/usuarios}" method="get">
-            <input
-                type="text"
-                name="email"
-                th:value="${email}"
-                placeholder="Buscar por correo">
+    <form th:action="@{/usuarios}" method="get">
 
-            <button type="submit">Buscar</button>
-            <a th:href="@{/usuarios}">Limpiar</a>
-        </form>
+        <input
+            type="text"
+            name="email"
+            th:value="${email}"
+            placeholder="Buscar por correo">
 
-        <table border="1">
+        <button type="submit">Buscar</button>
+
+        <a class="limpiar" th:href="@{/usuarios}">
+            Limpiar
+        </a>
+
+    </form>
+
+    <div class="tabla-contenedor">
+
+        <table>
             <thead>
                 <tr>
-                    <th>Correo</th>
+                    <th>Correo electrónico</th>
                     <th>Rol</th>
                     <th>Estado</th>
                 </tr>
             </thead>
 
             <tbody>
+
                 <tr th:each="x : ${usuarios}">
                     <td th:text="${x.email}">correo</td>
+
                     <td th:text="${x.rolNombre}">Rol</td>
-                    <td th:text="${x.activo ? 'Sí' : 'No'}">Estado</td>
+
+                    <td>
+                        <span
+                            th:class="${x.activo} ? 'activo' : 'inactivo'"
+                            th:text="${x.activo} ? 'Activo' : 'Inactivo'">
+                        </span>
+                    </td>
                 </tr>
 
                 <tr th:if="${#lists.isEmpty(usuarios)}">
-                    <td colspan="3">No se encontraron usuarios.</td>
+                    <td colspan="3" class="vacio">
+                        No se encontraron usuarios.
+                    </td>
                 </tr>
+
             </tbody>
         </table>
 
-    </main>
+    </div>
+
+</main>
 
 </body>
 </html>
