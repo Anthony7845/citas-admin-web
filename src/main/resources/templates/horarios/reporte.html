@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{horarios/fragments :: cabeza('Días de atención por terapista')}"></head>
+<body class="panel">
+<a class="saltar" href="#contenido">Ir al contenido</a>
+<aside th:replace="~{horarios/fragments :: menu('location')}"></aside>
+<main id="contenido" tabindex="-1">
+    <header class="encabezado">
+        <div class="acciones">
+            <h1>Días de atención por terapista</h1>
+            <a class="boton secundario" th:href="@{/horarios}">Volver</a>
+        </div>
+    </header>
+    <div th:replace="~{horarios/fragments :: mensajes}"></div>
+
+    <div class="tabla" role="region" aria-label="Días de atención por terapista" tabindex="0">
+        <table>
+            <thead>
+            <tr>
+                <th scope="col">Nombre</th>
+                <th scope="col">Días</th>
+                <th scope="col">% del total</th>
+                <th scope="col">Proporción</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="f : ${filas}">
+                <th scope="row" class="principal" th:text="${f.nombre()}">Nombre</th>
+                <td th:text="${f.cantidad()}">0</td>
+                <td th:text="${#numbers.formatDecimal(total > 0 ? f.cantidad() * 100.0 / total : 0, 1, 2) + '%'}">0.00%</td>
+                <!--/* th:style: el ancho de la barra sale del dato (cantidad / máximo) */-->
+                <td style="width:40%"><div class="barra" th:style="'width:' + ${f.cantidad() * 100 / maximo} + '%'"></div></td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(filas)}"><td colspan="4">No hay datos.</td></tr>
+            </tbody>
+            <tfoot th:if="${!#lists.isEmpty(filas)}">
+            <tr>
+                <th scope="row">Total</th>
+                <th th:text="${total}">0</th>
+                <th>100%</th>
+                <th></th>
+            </tr>
+            </tfoot>
+        </table>
+    </div>
+
+    <section class="acciones-finales" aria-labelledby="titulo-sql">
+        <h2 id="titulo-sql">El SQL nativo que ejecuta el DAO</h2>
+        <pre class="sql" th:text="${sql}">SELECT CONCAT(t.nombres, ' ', t.apellidos), COUNT(*) FROM horarios h JOIN terapistas t ON t.id = h.terapista_id GROUP BY t.id, t.nombres, t.apellidos ORDER BY 2 DESC</pre>
+    </section>
+
+    <style>
+        .barra { height: 14px; background: #c2410c; border-radius: 4px; min-width: 2px; }
+        .sql { background: #182233; color: #e5e7eb; padding: 14px; border-radius: 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
+    </style>
+</main>
+</body>
+</html>

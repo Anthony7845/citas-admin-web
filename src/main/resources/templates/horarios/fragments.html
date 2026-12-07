@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="cabeza(titulo)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${titulo + ' · Administración de citas'}">Administración de citas</title>
+    <link rel="stylesheet" th:href="@{/css/admin.css}">
+</head>
+<body>
+<aside th:fragment="menu(ubicacion)" class="lateral">
+    <a class="marca" th:href="@{/web/inicio}">Administración de citas</a>
+    <nav aria-label="Módulos">
+        <a th:href="@{/web/inicio}">Inicio</a>
+        <a th:href="@{/web/recepcionistas}">Recepcionistas</a>
+        <a th:href="@{/web/usuarios}">Usuarios</a>
+        <a th:href="@{/horarios}" th:attr="aria-current=${ubicacion}">Horarios</a>
+        <a th:href="@{/web/parametros}">Parámetros</a>
+    </nav>
+    <div class="sesion" th:if="${session.usuario != null}">
+        <span class="usuario" th:text="${session.usuario.email()}">Correo</span>
+        <a th:href="@{/web/salir}">Cerrar sesión</a>
+    </div>
+</aside>
+<div th:fragment="mensajes">
+    <p class="ok" role="status" th:if="${mensaje}" th:text="${mensaje}">Guardado</p>
+    <p class="error" role="alert" th:if="${error}" th:text="${error}">Error</p>
+</div>
+</body>
+</html>

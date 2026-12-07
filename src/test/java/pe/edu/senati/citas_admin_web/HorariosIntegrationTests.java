@@ -17,6 +17,8 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -314,6 +316,76 @@ class HorariosIntegrationTests {
 		assertThat(pagina.statusCode()).isEqualTo(200);
 		assertThat(pagina.body()).contains("No se encontraron horarios para este terapista.")
 				.doesNotContain("class=\"peligro\"");
+	}
+
+	@Test
+	void listaThymeleafFiltraYBorraconPostYMensajeFlash() throws Exception {
+		HttpResponse<String> lista = pedir("GET", "/horarios?terapistaId=1", null);
+		assertThat(lista.statusCode()).isEqualTo(200);
+		assertThat(lista.headers().firstValue("Content-Type").orElse(""))
+				.contains("text/html").containsIgnoringCase("UTF-8");
+		assertThat(lista.body()).contains("href=\"/horarios/reporte\"", "Reporte", "María Gutiérrez León")
+				.doesNotContain(" th:");
+		assertThat(Pattern.compile("action=\"/horarios/(\\d+)/borrar\"")
+				.matcher(lista.body()).results().map(resultado -> resultado.group(1)).toList())
+				.containsExactly("1", "2", "3", "4", "5", "6");
+
+		HttpResponse<String> creado = pedir("POST", "/api/horarios", NUEVO);
+		assertThat(creado.statusCode()).isEqualTo(201);
+		long id = json(creado).path("id").asLong();
+
+		HttpResponse<String> borrado = pedir("POST", "/horarios/" + id + "/borrar", null);
+		assertThat(borrado.statusCode()).isEqualTo(302);
+		assertThat(borrado.headers().firstValue("Location").orElse("")).endsWith("/horarios");
+
+		HttpResponse<String> despues = pedir("GET", "/horarios", null);
+		assertThat(despues.statusCode()).isEqualTo(200);
+		assertThat(despues.body()).contains("Borrado");
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {"abc", "999999999999999999999999", "\"><script>alert(1)</script>"})
+	void listaThymeleafMuestraErrorDeFiltroSinEjecutarHtml(String filtro) throws Exception {
+		String query = URLEncoder.encode(filtro, StandardCharsets.UTF_8);
+		HttpResponse<String> pagina = pedir("GET", "/horarios?terapistaId=" + query, null);
+		assertThat(pagina.statusCode()).isEqualTo(200);
+		assertThat(pagina.body()).contains("Revisa el filtro", "class=\"error\"")
+				.doesNotContain("<script>alert(1)</script>", " th:");
+	}
+
+	@Test
+	void reporteThymeleafMuestraBarrasDecimalesYSqlEscapado() throws Exception {
+		HttpResponse<String> pagina = pedir("GET", "/horarios/reporte", null);
+		assertThat(pagina.statusCode()).isEqualTo(200);
+		assertThat(pagina.headers().firstValue("Content-Type").orElse(""))
+				.contains("text/html").containsIgnoringCase("UTF-8");
+		assertThat(pagina.body()).contains("Días de atención por terapista", "class=\"barra\"", "style=\"width:100%\"",
+				"SELECT CONCAT(t.nombres, &#39; &#39;, t.apellidos), COUNT(*)",
+				"FROM horarios h JOIN terapistas t ON t.id = h.terapista_id",
+				"GROUP BY t.id, t.nombres, t.apellidos", "ORDER BY 2 DESC", "href=\"/horarios\"")
+				.doesNotContain(" th:");
+
+		Map<String, Long> esperado = new LinkedHashMap<>();
+		for (JsonNode fila : json(pedir("GET", "/api/horarios/dias", null))) {
+			esperado.put(fila.path("nombre").asText(), fila.path("cantidad").asLong());
+		}
+		Map<String, Long> encontrado = new LinkedHashMap<>();
+		Pattern.compile("<th scope=\"row\" class=\"principal\">([^<]*)</th>\\s*<td>(\\d+)</td>")
+				.matcher(pagina.body()).results()
+				.forEach(m -> encontrado.put(m.group(1), Long.valueOf(m.group(2))));
+		assertThat(encontrado).isEqualTo(esperado);
+		assertThat(Pattern.compile("\\d+[.,]\\d{2}%").matcher(pagina.body()).find()).isTrue();
+	}
+
+	@Test
+	void paginasThymeleafDeHorariosExigenSesion() throws Exception {
+		HttpClient sinSesion = nuevoCliente();
+		assertThat(pedir(sinSesion, "GET", "/horarios", null).statusCode()).isEqualTo(302);
+		assertThat(pedir(sinSesion, "GET", "/horarios", null).headers().firstValue("Location").orElse(""))
+				.endsWith("/web/login");
+		assertThat(pedir(sinSesion, "GET", "/horarios/reporte", null).statusCode()).isEqualTo(302);
+		assertThat(pedir(sinSesion, "GET", "/horarios/reporte", null).headers().firstValue("Location").orElse(""))
+				.endsWith("/web/login");
 	}
 
 	private boolean hayLogin() {
