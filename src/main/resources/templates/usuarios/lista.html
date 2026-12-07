@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Usuarios</title>
+</head>
+
+<body>
+
+    <main>
+
+        <div class="titulo">
+            <h1>Usuarios</h1>
+
+            <a th:href="@{/usuarios/resumen}">
+                Resumen
+            </a>
+        </div>
+
+        <form th:action="@{/usuarios}" method="get">
+            <input
+                type="text"
+                name="email"
+                th:value="${email}"
+                placeholder="Buscar por correo">
+
+            <button type="submit">Buscar</button>
+            <a th:href="@{/usuarios}">Limpiar</a>
+        </form>
+
+        <table border="1">
+            <thead>
+                <tr>
+                    <th>Correo</th>
+                    <th>Rol</th>
+                    <th>Estado</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                <tr th:each="x : ${usuarios}">
+                    <td th:text="${x.email}">correo</td>
+                    <td th:text="${x.rolNombre}">Rol</td>
+                    <td th:text="${x.activo ? 'Sí' : 'No'}">Estado</td>
+                </tr>
+
+                <tr th:if="${#lists.isEmpty(usuarios)}">
+                    <td colspan="3">No se encontraron usuarios.</td>
+                </tr>
+            </tbody>
+        </table>
+
+    </main>
+
+</body>
+</html>

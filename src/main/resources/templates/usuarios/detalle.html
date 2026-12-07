@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<head th:replace="~{fragmentos :: cabeza('Detalle de usuario')}"></head>
+
+<body>
+
+<nav th:replace="~{fragmentos :: menu}"></nav>
+
+<main>
+
+    <div class="titulo">
+        <h1>Detalle de usuario</h1>
+        <a th:href="@{/usuarios/resumen}">Volver al resumen</a>
+    </div>
+
+    <h2>Información del usuario</h2>
+
+    <p>
+        <strong>ID:</strong>
+        <span th:text="${usuario.id}"></span>
+    </p>
+
+    <p>
+        <strong>Correo:</strong>
+        <span th:text="${usuario.email}"></span>
+    </p>
+
+    <p>
+        <strong>Rol ID:</strong>
+        <span th:text="${usuario.rolId}"></span>
+    </p>
+
+    <p>
+        <strong>Estado:</strong>
+        <span th:text="${usuario.activo ? 'Activo' : 'Inactivo'}"></span>
+    </p>
+
+    <h2>Auditorías registradas</h2>
+
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Acción</th>
+                <th>Tabla</th>
+                <th>Registro ID</th>
+                <th>Fecha</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            <tr th:each="a : ${auditorias}">
+                <td th:text="${a.id()}"></td>
+                <td th:text="${a.accion()}"></td>
+                <td th:text="${a.tabla()}"></td>
+                <td th:text="${a.registroId()}"></td>
+                <td th:text="${a.fecha()}"></td>
+            </tr>
+
+            <tr th:if="${#lists.isEmpty(auditorias)}">
+                <td colspan="5">
+                    Este usuario no tiene auditorías registradas.
+                </td>
+            </tr>
+        </tbody>
+    </table>
+
+</main>
+
+</body>
+</html>
